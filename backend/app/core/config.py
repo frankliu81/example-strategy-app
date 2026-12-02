@@ -1,0 +1,48 @@
+"""Settings from the environment and `.env.<APP_ENV>` at the repo root (TC-011, TC-017).
+
+Every resource name derives from APP_ID and APP_ENV: `<APP_ID>-<APP_ENV>-<suffix>`.
+"""
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+ENV_FILE = REPO_ROOT / f".env.{os.environ.get('APP_ENV', 'dev')}"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+
+    app_id: str = "example-strategy-app"
+    app_env: Literal["dev", "prod"] = "dev"
+    aws_region: str = "us-east-1"
+    # Unset → DynamoDB Local on this machine. Docker Compose points it at the container.
+    dynamodb_endpoint: str | None = None
+    dynamodb_port: int = 8011
+    # From the deployed auth stack (make infra-deploy writes them to .env.<env>).
+    cognito_issuer: str | None = None
+    cognito_client_id: str | None = None
+
+    def resource_name(self, suffix: str) -> str:
+        return f"{self.app_id}-{self.app_env}-{suffix}"
+
+    @property
+    def public_table(self) -> str:
+        return self.resource_name("public")
+
+    @property
+    def user_table(self) -> str:
+        return self.resource_name("user")
+
+    @property
+    def dynamodb_url(self) -> str:
+        return self.dynamodb_endpoint or f"http://localhost:{self.dynamodb_port}"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

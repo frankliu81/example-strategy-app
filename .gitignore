@@ -1,0 +1,18 @@
+context/
+data/
+.env
+.env.*
+!.env.example
+.secrets/
+
+# macOS
+.DS_Store
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Claude Code personal settings
+.claude/settings.local.json

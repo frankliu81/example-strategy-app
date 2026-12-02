@@ -1,0 +1,60 @@
+# Every command for working on the app. ENV=dev (default) or ENV=prod: make up ENV=prod
+ENV ?= dev
+ENV_FILE := $(wildcard .env.$(ENV))
+COMPOSE := APP_ENV=$(ENV) docker compose $(if $(ENV_FILE),--env-file $(ENV_FILE))
+AWS_PROFILE ?= $(shell grep -s '^AWS_PROFILE=' .env.$(ENV) | cut -d= -f2)
+CDK := cd infra && APP_ENV=$(ENV) pnpm -s cdk --profile $(AWS_PROFILE)
+GOOGLE_SECRET_FILE := .secrets/google-client-secret-$(ENV)
+
+.PHONY: help setup up down logs dev test lint fmt infra-synth infra-bootstrap infra-deploy
+
+help:  ## List commands
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
+
+setup:  ## Install backend, frontend and infra dependencies
+	cd backend && uv sync
+	cd frontend && pnpm install
+	cd infra && pnpm install
+
+up:  ## Start DynamoDB Local and the API (Swagger: http://localhost:8001/docs in dev)
+	$(COMPOSE) up -d --build
+
+down:  ## Stop the containers (data stays in data/<env>/)
+	$(COMPOSE) down
+
+dev:  ## Start the shell (http://localhost:5173) and every UI module; needs `make up` for the API
+	cd frontend && pnpm dev
+
+logs:  ## Follow the API logs
+	$(COMPOSE) logs -f api
+
+test:  ## Run backend tests (needs `make up` for DynamoDB Local) and frontend tests
+	cd backend && uv run pytest
+	cd frontend && pnpm test
+	cd infra && pnpm test
+
+lint:  ## Lint, format check and type check
+	cd backend && uv run ruff check . && uv run ruff format --check . && uv run pyright
+	cd frontend && pnpm lint && pnpm typecheck
+	cd infra && pnpm typecheck
+
+fmt:  ## Auto-format and fix lint
+	cd backend && uv run ruff format . && uv run ruff check --fix .
+
+api-client:  ## Regenerate the frontend API types from the backend's OpenAPI spec (after API changes)
+	cd backend && uv run --quiet python -m app.openapi > ../frontend/packages/api-client/openapi.json
+	cd frontend && pnpm -s --filter @app/api-client generate
+
+mcp:  ## Run the MCP server over stdio (for Claude Desktop / Code; see backend.md)
+	@cd backend && APP_ENV=$(ENV) uv run --quiet python -m app.mcp.server
+
+infra-synth:  ## Synthesize the CDK stacks (no AWS access needed)
+	cd infra && APP_ENV=$(ENV) pnpm -s cdk synth -q
+
+infra-bootstrap:  ## One-time per account and region: CDK bootstrap (after `aws login`)
+	$(CDK) bootstrap
+
+infra-deploy:  ## Deploy the stacks for ENV; writes their outputs into .env.<env>
+	$(CDK) deploy --all --require-approval never --outputs-file ../data/$(ENV)/cdk-outputs.json \
+	  $(if $(wildcard $(GOOGLE_SECRET_FILE)),--parameters GoogleClientSecret="$$(cat ../$(GOOGLE_SECRET_FILE))")
+	scripts/cdk-outputs-to-env.py $(ENV)

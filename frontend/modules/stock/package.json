@@ -1,0 +1,22 @@
+{
+  "name": "@app/module-stock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode dev",
+    "dev:mock": "VITE_MOCK=true vite --mode dev",
+    "build": "vite build --mode dev",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@app/module-sdk": "workspace:^",
+    "@app/ui": "workspace:^",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.6.0",
+    "echarts": "^6.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  }
+}

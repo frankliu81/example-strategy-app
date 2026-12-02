@@ -1,0 +1,23 @@
+{
+  "name": "@app/shell",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode dev",
+    "build": "vite build --mode dev",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@app/module-sdk": "workspace:^",
+    "@app/ui": "workspace:^",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@module-federation/runtime": "2.9.4",
+    "@mui/material": "^9.6.0",
+    "oidc-client-ts": "^3.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-oidc-context": "^3.3.1",
+    "react-router-dom": "^7.18.7"
+  }
+}

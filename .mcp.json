@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "app": {
+      "command": "make",
+      "args": ["-s", "mcp"]
+    }
+  }
+}

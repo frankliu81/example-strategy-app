@@ -1,0 +1,8 @@
+{
+  "modules": [
+    {"id": "macro", "title": "Macro", "order": 1, "requiresAuth": false, "url": "http://localhost:5174/remoteEntry.js"},
+    {"id": "index", "title": "Index", "order": 2, "requiresAuth": false, "url": "http://localhost:5175/remoteEntry.js"},
+    {"id": "sector", "title": "Sector", "order": 3, "requiresAuth": false, "url": "http://localhost:5176/remoteEntry.js"},
+    {"id": "stock", "title": "Stock", "order": 4, "requiresAuth": true, "url": "http://localhost:5177/remoteEntry.js"}
+  ]
+}

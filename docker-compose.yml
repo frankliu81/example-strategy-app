@@ -1,0 +1,30 @@
+# Usage: make up  (or: docker compose --env-file .env.dev up -d --build)
+# Project, data folder and ports differ per env, so dev and prod run side by side (TC-017).
+name: ${APP_ID:-example-strategy-app}-${APP_ENV:-dev}
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.3
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath ./data
+    working_dir: /home/dynamodblocal
+    user: root
+    volumes:
+      - ./data/${APP_ENV:-dev}/dynamodb:/home/dynamodblocal/data
+    ports:
+      - ${DYNAMODB_PORT:-8011}:8000
+
+  api:
+    build: ./backend
+    command: uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      APP_ID: ${APP_ID:-example-strategy-app}
+      APP_ENV: ${APP_ENV:-dev}
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+    volumes:
+      - ./backend/app:/app/app
+    ports:
+      - ${API_PORT:-8001}:8000
+    depends_on:
+      - dynamodb
