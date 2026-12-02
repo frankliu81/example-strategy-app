@@ -74,6 +74,17 @@ make infra-synth                    # templates only, no AWS access (CI runs thi
 
 Stacks so far: `[APP_ID]-[env]-auth` (Cognito user pool, Google sign-in, web client). After a deploy, `scripts/cdk-outputs-to-env.py` writes the pool's issuer, client id and sign-in domain into `.env.[env]`; restart with `make up` so the API picks them up. The Google client secret lives in `.secrets/google-client-secret-[env]` and is passed as a NoEcho parameter on deploy; CloudFormation reuses it on later deploys.
 
+### Deploying to AWS (prod)
+
+```
+aws login --profile [AWS_PROFILE]
+make deploy ENV=prod      # builds the frontend, deploys web (S3 + CloudFront) and auth (Cognito); prints WEB_URL
+```
+
+- Needs `.env.prod` (`APP_ID`, `APP_ENV=prod`, `AWS_PROFILE`, `AWS_REGION`, `GOOGLE_CLIENT_ID`) and `.secrets/google-client-secret-prod`. The Google OAuth client must list the prod Cognito domain (`https://[APP_ID]-prod.auth.[region].amazoncognito.com`) as a JavaScript origin and `…/oauth2/idpresponse` as a redirect URI.
+- Each module is served from `/modules/[id]/`; the deploy generates the production module list and `/config.json` (login settings the shell reads at startup), so one build works anywhere.
+- Until the API runs on Lambda, hosted modules show their sample data (`DEPLOY_MOCK=true`).
+
 ## Scheduled jobs
 
 _TBD_: scheduled jobs (launchd locally, EventBridge on AWS) when the first feature needs one.

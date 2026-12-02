@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --mode dev",
     "dev:mock": "VITE_MOCK=true vite --mode dev",
-    "build": "vite build --mode dev",
+    "build": "vite build --mode ${APP_ENV:-dev}",
     "typecheck": "tsc"
   },
   "dependencies": {

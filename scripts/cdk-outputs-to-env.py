@@ -19,6 +19,10 @@ values = {
     "COGNITO_DOMAIN": auth["CognitoDomain"],
 }
 
+web = next((v for k, v in outputs.items() if k.endswith(f"-{env}-web")), None)
+if web:
+    values["WEB_URL"] = web["WebUrl"]
+
 env_file = ROOT / f".env.{env}"
 lines = env_file.read_text().splitlines() if env_file.exists() else []
 lines = [line for line in lines if line.split("=", 1)[0] not in values]

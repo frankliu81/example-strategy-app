@@ -5,8 +5,11 @@ COMPOSE := APP_ENV=$(ENV) docker compose $(if $(ENV_FILE),--env-file $(ENV_FILE)
 AWS_PROFILE ?= $(shell grep -s '^AWS_PROFILE=' .env.$(ENV) | cut -d= -f2)
 CDK := cd infra && APP_ENV=$(ENV) pnpm -s cdk --profile $(AWS_PROFILE)
 GOOGLE_SECRET_FILE := .secrets/google-client-secret-$(ENV)
+APP_ID ?= $(or $(shell grep -s '^APP_ID=' .env.$(ENV) | cut -d= -f2),example-strategy-app)
+# Hosted modules read their sample data until the API runs on Lambda.
+DEPLOY_MOCK ?= true
 
-.PHONY: help setup up down logs dev test lint fmt infra-synth infra-bootstrap infra-deploy
+.PHONY: help setup up down logs dev test lint fmt infra-synth infra-bootstrap infra-deploy deploy
 
 help:  ## List commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -56,5 +59,10 @@ infra-bootstrap:  ## One-time per account and region: CDK bootstrap (after `aws 
 
 infra-deploy:  ## Deploy the stacks for ENV; writes their outputs into .env.<env>
 	$(CDK) deploy --all --require-approval never --outputs-file ../data/$(ENV)/cdk-outputs.json \
-	  $(if $(wildcard $(GOOGLE_SECRET_FILE)),--parameters GoogleClientSecret="$$(cat ../$(GOOGLE_SECRET_FILE))")
+	  $(if $(wildcard $(GOOGLE_SECRET_FILE)),--parameters $(APP_ID)-$(ENV)-auth:GoogleClientSecret="$$(cat ../$(GOOGLE_SECRET_FILE))")
 	scripts/cdk-outputs-to-env.py $(ENV)
+
+deploy:  ## Build the frontend for ENV and deploy everything (prod: S3 + CloudFront + Cognito)
+	cd frontend && APP_ENV=$(ENV) VITE_MOCK=$(DEPLOY_MOCK) pnpm -s build
+	$(MAKE) infra-deploy ENV=$(ENV)
+	@grep -s '^WEB_URL=' .env.$(ENV) || true

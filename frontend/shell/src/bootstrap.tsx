@@ -6,7 +6,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
-import { SessionProvider } from './session';
+import { loadAuthConfig, SessionProvider } from './session';
 import { visibleModules } from './visibleModules';
 
 const title: string = import.meta.env.APP_ID ?? 'example-strategy-app';
@@ -23,6 +23,7 @@ async function main() {
   };
   // Hidden modules are never registered, so their code is never loaded.
   const modules = visibleModules(manifest.modules, import.meta.env.NAV_HIDDEN_MODULES);
+  const authConfig = await loadAuthConfig();
   registerRemotes(
     modules.filter((m) => m.url).map((m) => ({ name: m.id, entry: m.url!, type: 'module' })),
   );
@@ -32,7 +33,7 @@ async function main() {
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <BrowserRouter>
-          <SessionProvider>
+          <SessionProvider config={authConfig}>
             <App title={title} modules={modules} loadModule={loadModule} />
           </SessionProvider>
         </BrowserRouter>
