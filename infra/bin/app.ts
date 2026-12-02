@@ -3,6 +3,7 @@
 import { App } from 'aws-cdk-lib';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { ApiStack } from '../lib/api-stack.ts';
 import { AuthStack } from '../lib/auth-stack.ts';
 import { WebStack } from '../lib/web-stack.ts';
 
@@ -17,15 +18,25 @@ const app = new App();
 const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.AWS_REGION ?? 'us-west-2' };
 
 // Prod is hosted on AWS; dev runs locally, so only its auth stack is deployed.
-const web =
+// Order: api -> web (routes /api/* to it) -> auth (callback from web; writes settings for both).
+const api =
   appEnv === 'prod'
-    ? new WebStack(app, `${appId}-${appEnv}-web`, {
+    ? new ApiStack(app, `${appId}-${appEnv}-api`, {
         env,
         appId,
         appEnv,
-        frontendDir: fileURLToPath(new URL('../../frontend', import.meta.url)),
+        backendDir: fileURLToPath(new URL('../../backend', import.meta.url)),
       })
     : undefined;
+const web = api
+  ? new WebStack(app, `${appId}-${appEnv}-web`, {
+      env,
+      appId,
+      appEnv,
+      frontendDir: fileURLToPath(new URL('../../frontend', import.meta.url)),
+      api: api.functionUrl,
+    })
+  : undefined;
 
 new AuthStack(app, `${appId}-${appEnv}-auth`, {
   env,

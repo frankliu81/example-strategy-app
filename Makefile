@@ -6,8 +6,8 @@ AWS_PROFILE ?= $(shell grep -s '^AWS_PROFILE=' .env.$(ENV) | cut -d= -f2)
 CDK := cd infra && APP_ENV=$(ENV) pnpm -s cdk --profile $(AWS_PROFILE)
 GOOGLE_SECRET_FILE := .secrets/google-client-secret-$(ENV)
 APP_ID ?= $(or $(shell grep -s '^APP_ID=' .env.$(ENV) | cut -d= -f2),example-strategy-app)
-# Hosted modules read their sample data until the API runs on Lambda.
-DEPLOY_MOCK ?= true
+# Hosted modules read the real API (on Lambda). DEPLOY_MOCK=true deploys sample data instead.
+DEPLOY_MOCK ?= false
 
 .PHONY: help setup up down logs dev test lint fmt infra-synth infra-bootstrap infra-deploy deploy
 

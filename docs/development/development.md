@@ -78,12 +78,14 @@ Stacks so far: `[APP_ID]-[env]-auth` (Cognito user pool, Google sign-in, web cli
 
 ```
 aws login --profile [AWS_PROFILE]
-make deploy ENV=prod      # builds the frontend, deploys web (S3 + CloudFront) and auth (Cognito); prints WEB_URL
+make deploy ENV=prod      # builds the frontend; deploys api (Lambda + DynamoDB), web (S3 + CloudFront), auth (Cognito); prints WEB_URL
 ```
 
 - Needs `.env.prod` (`APP_ID`, `APP_ENV=prod`, `AWS_PROFILE`, `AWS_REGION`, `GOOGLE_CLIENT_ID`) and `.secrets/google-client-secret-prod`. The Google OAuth client must list the prod Cognito domain (`https://[APP_ID]-prod.auth.[region].amazoncognito.com`) as a JavaScript origin and `…/oauth2/idpresponse` as a redirect URI.
 - Each module is served from `/modules/[id]/`; the deploy generates the production module list and `/config.json` (login settings the shell reads at startup), so one build works anywhere.
-- Until the API runs on Lambda, hosted modules show their sample data (`DEPLOY_MOCK=true`).
+- The API is the same FastAPI app on one Lambda (`app/lambda_handler.py`, Mangum), packaged with `uv` for Linux ARM (no Docker); CloudFront routes `/api/*` to it uncached. Login settings reach it through SSM Parameter Store (`/[APP_ID]/prod/…`), written by the auth stack.
+- Prod tables: provisioned 5/5 each (inside the always-free tier), point-in-time recovery on the user table, kept if the stack is deleted.
+- `DEPLOY_MOCK=true make deploy ENV=prod` deploys sample data instead of the API (e.g. to test the frontend alone).
 
 ## Scheduled jobs
 

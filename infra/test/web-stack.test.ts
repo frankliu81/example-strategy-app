@@ -43,9 +43,12 @@ test('site bucket is private and served only through CloudFront (OAC), HTTPS', (
     DistributionConfig: Match.objectLike({
       DefaultRootObject: 'index.html',
       DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
-      CustomErrorResponses: Match.arrayWith([Match.objectLike({ ErrorCode: 404, ResponseCode: 200, ResponsePagePath: '/index.html' })]),
     }),
   });
+  // App routes go to index.html via a CloudFront Function, so API 403/404s stay real.
+  web.resourceCountIs('AWS::CloudFront::Function', 1);
+  const dist = Object.values(web.findResources('AWS::CloudFront::Distribution'))[0] as { Properties: { DistributionConfig: Record<string, unknown> } };
+  assert.equal(dist.Properties.DistributionConfig.CustomErrorResponses, undefined);
 });
 
 test('prod auth stack accepts the CloudFront callback and writes config.json for the shell', () => {

@@ -15,6 +15,7 @@ backend/
     health.py     GET /api/health
     me.py         GET /api/me, per-user preferences
     openapi.py    prints the OpenAPI spec (make api-client)
+    lambda_handler.py  AWS Lambda entry (Mangum); reads login settings from SSM on cold start
     core/         config (APP_ID, APP_ENV), shared DynamoDB client + table bootstrap
     modules/      one package per side-menu module (module boundary)
       macro/  index/  sector/  stock/

@@ -1,5 +1,6 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
+import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
@@ -20,6 +21,8 @@ export interface WebStackProps extends StackProps {
   appEnv: 'dev' | 'prod';
   /** The repo's `frontend/` folder; built output is read from `shell/dist` and `modules/*\/dist`. */
   frontendDir: string;
+  /** The API's Lambda Function URL; CloudFront sends /api/* there (app-deploy-aws AC3). */
+  api?: lambda.IFunctionUrl;
 }
 
 /** Production module list: same entries, each loaded from CloudFront at `/modules/[id]/`. */
@@ -34,7 +37,7 @@ export class WebStack extends Stack {
 
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props);
-    const { appId, appEnv, frontendDir } = props;
+    const { appId, appEnv, frontendDir, api } = props;
 
     this.bucket = new s3.Bucket(this, 'Site', {
       bucketName: `${appId}-${appEnv}-web-${this.account}`,
@@ -45,20 +48,42 @@ export class WebStack extends Stack {
       autoDeleteObjects: true,
     });
 
+    // Client-side routes (/macro, /auth/callback, …) load the app shell; files and /api don't.
+    const spaRoutes = new cloudfront.Function(this, 'SpaRoutes', {
+      functionName: `${appId}-${appEnv}-spa-routes`,
+      code: cloudfront.FunctionCode.fromInline(
+        "function handler(event) { var r = event.request; if (r.uri.indexOf('.') === -1) { r.uri = '/index.html'; } return r; }",
+      ),
+    });
+    // API: never cached; the login token (Authorization) is part of the key so it's forwarded.
+    const apiCache = new cloudfront.CachePolicy(this, 'ApiCache', {
+      cachePolicyName: `${appId}-${appEnv}-api`,
+      minTtl: Duration.seconds(0),
+      defaultTtl: Duration.seconds(0),
+      maxTtl: Duration.seconds(1),
+      headerBehavior: cloudfront.CacheHeaderBehavior.allowList('Authorization'),
+      queryStringBehavior: cloudfront.CacheQueryStringBehavior.all(),
+    });
+
     this.distribution = new cloudfront.Distribution(this, 'Cdn', {
       comment: `${appId}-${appEnv}-web`,
       defaultBehavior: {
         origin: origins.S3BucketOrigin.withOriginAccessControl(this.bucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        functionAssociations: [{ function: spaRoutes, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
       },
+      additionalBehaviors: api
+        ? {
+            '/api/*': {
+              origin: new origins.FunctionUrlOrigin(api),
+              viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
+              allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+              cachePolicy: apiCache,
+              originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+            },
+          }
+        : undefined,
       defaultRootObject: 'index.html',
-      // Client-side routes (/macro, /auth/callback, …) load the app shell.
-      errorResponses: [403, 404].map((httpStatus) => ({
-        httpStatus,
-        responseHttpStatus: 200,
-        responsePagePath: '/index.html',
-        ttl: Duration.seconds(0),
-      })),
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
     });
 

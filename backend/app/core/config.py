@@ -39,8 +39,15 @@ class Settings(BaseSettings):
         return self.resource_name("user")
 
     @property
-    def dynamodb_url(self) -> str:
-        return self.dynamodb_endpoint or f"http://localhost:{self.dynamodb_port}"
+    def dynamodb_url(self) -> str | None:
+        """DynamoDB Local locally; None on AWS (Lambda), meaning the real service."""
+        if self.dynamodb_endpoint:
+            return self.dynamodb_endpoint
+        return None if on_lambda() else f"http://localhost:{self.dynamodb_port}"
+
+
+def on_lambda() -> bool:
+    return "AWS_LAMBDA_FUNCTION_NAME" in os.environ
 
 
 @lru_cache
