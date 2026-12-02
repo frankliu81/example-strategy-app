@@ -1,8 +1,8 @@
 import type { ManifestEntry, ModuleDefinition } from '@app/module-sdk';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
-import { App } from './App';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App, PHONE_QUERY } from './App';
 import { SessionContext, type Session } from './session';
 
 const modules: ManifestEntry[] = [
@@ -63,5 +63,32 @@ describe('Login (AC 6, AC 7)', () => {
     renderAt('/stock', loggedIn, () => Promise.resolve(stockModule));
     expect(screen.getByRole('button', { name: /Alice/ })).toBeTruthy();
     expect(await screen.findByText('stock page')).toBeTruthy();
+  });
+});
+
+describe('Phone width (AC 24)', () => {
+  beforeEach(() => {
+    // Pretend the screen is narrower than 900 px.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === PHONE_QUERY, media: query, onchange: null,
+      addListener: () => {}, removeListener: () => {},
+      addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('hides the side menu behind a menu button that opens it as a drawer', async () => {
+    renderAt('/index');
+    expect(screen.queryByRole('navigation', { name: 'Modules' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const nav = await screen.findByRole('navigation', { name: 'Modules' });
+    fireEvent.click(within(nav).getByRole('link', { name: 'Macro' }));
+    expect(await screen.findByText('Macro failed to load')).toBeTruthy();
+  });
+
+  it('shows only the avatar for the signed-in user', () => {
+    renderAt('/index', loggedIn);
+    const account = screen.getByRole('button', { name: 'Account: Alice' });
+    expect(account.textContent).toBe('A');
   });
 });

@@ -41,6 +41,8 @@ As the developer (and later as a non-programmer building UI modules with Claude)
 - [x] AC17. A `make`/`just`-style task runner documents every command (`setup`, `dev`, `test`, `lint`, `mcp`, `infra-*`; `export` / `import` with AC13).
 - [x] AC18. Zero product logic or personal data anywhere in this feature.
 - [x] AC19. Given `NAV_HIDDEN_MODULES=sector` in `.env.[env]`, then Sector is missing from the side menu and its routes, and nothing else changes; unset, all modules show.
+- [x] AC20. Given a phone-width screen (narrower than 900 px), then the side menu collapses into a menu button in the header that opens it as a drawer (closing after a choice), and pages, cards and charts fit the width without the page scrolling sideways.
+- [x] AC21. Given the app open in a phone browser, then it can be added to the home screen: a web app manifest (name from `APP_ID`, the chart logo as icon, theme colour) and iOS home-screen tags, so it opens full screen like an app.
 
 ## Out of scope (follow-up features)
 
