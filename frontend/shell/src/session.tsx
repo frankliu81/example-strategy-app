@@ -1,5 +1,6 @@
-// Login with Google through Cognito (app shell AC 6, AC 7). Config comes from .env.<env>,
-// written by `make infra-deploy`; without it the app runs logged out (public modules only).
+// Login with Google through Cognito (app shell AC 6, AC 7). Config comes from the hosted
+// site's /config.json (written by the deploy), or locally from .env.<env> (written by
+// `make infra-deploy`); without either the app runs logged out (public modules only).
 import { setAccessTokenGetter } from '@app/module-sdk';
 import { CircularProgress } from '@mui/material';
 import { WebStorageStateStore } from 'oidc-client-ts';
@@ -23,29 +24,46 @@ export const SessionContext = createContext<Session>({
 });
 export const useSession = () => useContext(SessionContext);
 
+export interface AuthConfig {
+  cognitoIssuer?: string;
+  cognitoClientId?: string;
+  cognitoDomain?: string;
+}
+
 const { COGNITO_ISSUER, COGNITO_CLIENT_ID, COGNITO_DOMAIN, APP_ID, APP_ENV } = import.meta.env;
+
+/** Hosted: /config.json from the deploy. Local dev has none and uses .env values. */
+export async function loadAuthConfig(): Promise<AuthConfig> {
+  try {
+    const res = await fetch('/config.json');
+    if (res.ok && res.headers.get('content-type')?.includes('json')) return (await res.json()) as AuthConfig;
+  } catch {
+    // fall through to .env values
+  }
+  return { cognitoIssuer: COGNITO_ISSUER, cognitoClientId: COGNITO_CLIENT_ID, cognitoDomain: COGNITO_DOMAIN };
+}
 // Browser storage keys derive from APP_ID and APP_ENV (AC 15), so two deployments on one
 // machine never share a session.
 const STORAGE_PREFIX = `${APP_ID ?? 'example-strategy-app'}-${APP_ENV ?? 'dev'}.`;
 const RETURN_TO = `${STORAGE_PREFIX}auth.returnTo`;
 
-const oidc =
-  COGNITO_ISSUER && COGNITO_CLIENT_ID
-    ? {
-        authority: COGNITO_ISSUER,
-        client_id: COGNITO_CLIENT_ID,
-        redirect_uri: `${location.origin}/auth/callback`,
-        scope: 'openid email profile',
-        extraQueryParams: { identity_provider: 'Google' }, // straight to Google
-        // Session in localStorage survives browser restarts; login state is per-tab.
-        userStore: new WebStorageStateStore({ store: localStorage, prefix: `${STORAGE_PREFIX}oidc.` }),
-        stateStore: new WebStorageStateStore({ store: sessionStorage, prefix: `${STORAGE_PREFIX}oidc.` }),
-        automaticSilentRenew: true, // refresh token keeps the session (30 days)
-        onSigninCallback: () => history.replaceState(null, '', '/auth/callback'),
-      }
-    : undefined;
+function oidcSettings({ cognitoIssuer, cognitoClientId }: AuthConfig) {
+  if (!cognitoIssuer || !cognitoClientId) return undefined;
+  return {
+    authority: cognitoIssuer,
+    client_id: cognitoClientId,
+    redirect_uri: `${location.origin}/auth/callback`,
+    scope: 'openid email profile',
+    extraQueryParams: { identity_provider: 'Google' }, // straight to Google
+    // Session in localStorage survives browser restarts; login state is per-tab.
+    userStore: new WebStorageStateStore({ store: localStorage, prefix: `${STORAGE_PREFIX}oidc.` }),
+    stateStore: new WebStorageStateStore({ store: sessionStorage, prefix: `${STORAGE_PREFIX}oidc.` }),
+    automaticSilentRenew: true, // refresh token keeps the session (30 days)
+    onSigninCallback: () => history.replaceState(null, '', '/auth/callback'),
+  };
+}
 
-function OidcSession({ children }: { children: ReactNode }) {
+function OidcSession({ config, children }: { config: AuthConfig; children: ReactNode }) {
   const auth = useAuth();
   // Layout effect: set before any module's data fetch (those run in passive effects).
   useLayoutEffect(() => setAccessTokenGetter(() => auth.user?.access_token), [auth.user]);
@@ -65,18 +83,19 @@ function OidcSession({ children }: { children: ReactNode }) {
       logout: () => {
         void auth.removeUser();
         const back = encodeURIComponent(`${location.origin}/`);
-        location.assign(`${COGNITO_DOMAIN}/logout?client_id=${COGNITO_CLIENT_ID}&logout_uri=${back}`);
+        location.assign(`${config.cognitoDomain}/logout?client_id=${config.cognitoClientId}&logout_uri=${back}`);
       },
     };
-  }, [auth]);
+  }, [auth, config]);
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
 
-export function SessionProvider({ children }: { children: ReactNode }) {
+export function SessionProvider({ config, children }: { config: AuthConfig; children: ReactNode }) {
+  const oidc = useMemo(() => oidcSettings(config), [config]);
   if (!oidc) return <>{children}</>;
   return (
     <AuthProvider {...oidc}>
-      <OidcSession>{children}</OidcSession>
+      <OidcSession config={config}>{children}</OidcSession>
     </AuthProvider>
   );
 }

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --mode dev",
-    "build": "vite build --mode dev",
+    "build": "vite build --mode ${APP_ENV:-dev}",
     "typecheck": "tsc"
   },
   "dependencies": {

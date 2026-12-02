@@ -10,9 +10,11 @@ const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 
 /** The Vite config of every UI module: a federation remote exposing `./module` on its own port. */
 export function moduleViteConfig({ name, port }) {
-  return defineConfig(({ mode }) => {
+  return defineConfig(({ mode, command }) => {
     const env = loadEnv(mode, ROOT, '');
     return {
+      // Built modules are served from /modules/[name]/ on the hosted site.
+      base: command === 'build' ? `/modules/${name}/` : '/',
       envDir: false, // only the shell reads .env files; avoids all servers restarting at once on edits
       plugins: [
         react(),

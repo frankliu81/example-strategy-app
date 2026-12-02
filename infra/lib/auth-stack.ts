@@ -1,5 +1,8 @@
 import { CfnOutput, CfnParameter, Duration, RemovalPolicy, SecretValue, Stack, type StackProps } from 'aws-cdk-lib';
+import type * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
+import type * as s3 from 'aws-cdk-lib/aws-s3';
+import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import type { Construct } from 'constructs';
 
 export interface AuthStackProps extends StackProps {
@@ -8,6 +11,9 @@ export interface AuthStackProps extends StackProps {
   appUrls: string[];
   /** Set after the Google OAuth client exists; its secret is a NoEcho deploy parameter. */
   googleClientId?: string;
+  /** Production: the hosted web app. Its address becomes a login callback, and the pool's
+   *  settings are written to its `/config.json` for the shell to read at startup. */
+  web?: { bucket: s3.IBucket; distribution: cloudfront.IDistribution };
 }
 
 /** Cognito user pool with Google sign-in and a public web client (authorization code + PKCE). */
@@ -17,6 +23,9 @@ export class AuthStack extends Stack {
     const { appId, appEnv } = props;
     const name = (suffix: string) => `${appId}-${appEnv}-${suffix}`;
     const prod = appEnv === 'prod';
+    const appUrls = props.web
+      ? [...props.appUrls, `https://${props.web.distribution.distributionDomainName}`]
+      : props.appUrls;
 
     const pool = new cognito.UserPool(this, 'Users', {
       userPoolName: name('users'),
@@ -62,8 +71,8 @@ export class AuthStack extends Stack {
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
-        callbackUrls: props.appUrls.map((u) => `${u}/auth/callback`),
-        logoutUrls: props.appUrls.map((u) => `${u}/`),
+        callbackUrls: appUrls.map((u) => `${u}/auth/callback`),
+        logoutUrls: appUrls.map((u) => `${u}/`),
       },
       supportedIdentityProviders: providers,
       accessTokenValidity: Duration.hours(1),
@@ -78,6 +87,24 @@ export class AuthStack extends Stack {
     new CfnOutput(this, 'UserPoolClientId', { value: client.userPoolClientId });
     new CfnOutput(this, 'Issuer', { value: `https://cognito-idp.${this.region}.amazonaws.com/${pool.userPoolId}` });
     new CfnOutput(this, 'CognitoDomain', { value: domainUrl });
+
+    if (props.web) {
+      // Runtime login config for the hosted shell (no rebuild per environment).
+      new s3deploy.BucketDeployment(this, 'WebConfig', {
+        sources: [
+          s3deploy.Source.jsonData('config.json', {
+            cognitoIssuer: `https://cognito-idp.${this.region}.amazonaws.com/${pool.userPoolId}`,
+            cognitoClientId: client.userPoolClientId,
+            cognitoDomain: domainUrl,
+          }),
+        ],
+        destinationBucket: props.web.bucket,
+        cacheControl: [s3deploy.CacheControl.fromString('public, max-age=0, must-revalidate')],
+        distribution: props.web.distribution,
+        distributionPaths: ['/config.json'],
+        prune: false,
+      });
+    }
     new CfnOutput(this, 'GoogleRedirectUri', { value: `${domainUrl}/oauth2/idpresponse` });
   }
 }
