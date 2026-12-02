@@ -3,6 +3,7 @@ import type * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import type * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
+import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 
 export interface AuthStackProps extends StackProps {
@@ -89,6 +90,12 @@ export class AuthStack extends Stack {
     new CfnOutput(this, 'CognitoDomain', { value: domainUrl });
 
     if (props.web) {
+      // The API (Lambda) reads these at cold start (app/lambda_handler.py).
+      const param = (key: string, value: string) =>
+        new ssm.StringParameter(this, key, { parameterName: `/${appId}/${appEnv}/${key}`, stringValue: value });
+      param('cognito-issuer', `https://cognito-idp.${this.region}.amazonaws.com/${pool.userPoolId}`);
+      param('cognito-client-id', client.userPoolClientId);
+
       // Runtime login config for the hosted shell (no rebuild per environment).
       new s3deploy.BucketDeployment(this, 'WebConfig', {
         sources: [

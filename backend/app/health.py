@@ -20,9 +20,11 @@ class Health(BaseModel):
 @router.get("/health")
 def health() -> Health:
     settings = get_settings()
+    # DescribeTable on our own tables: the Lambda is allowed that, not account-wide ListTables.
     try:
-        existing = set(dynamodb.client().list_tables()["TableNames"])
-        ok = all(name in existing for name in dynamodb.table_names())
+        for name in dynamodb.table_names():
+            dynamodb.client().describe_table(TableName=name)
+        ok = True
     except (BotoCoreError, ClientError):
         ok = False
     return Health(

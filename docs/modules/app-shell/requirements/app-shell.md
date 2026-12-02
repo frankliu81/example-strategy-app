@@ -46,7 +46,7 @@ As the developer (and later as a non-programmer building UI modules with Claude)
 
 ## Out of scope (follow-up features)
 
-- Full AWS deployment: the frontend and login are hosted on S3 + CloudFront (`make deploy ENV=prod`, see development.md); the API on Lambda is next.
+- Full AWS deployment: the frontend and login are hosted on S3 + CloudFront and the API on one Lambda with the prod DynamoDB tables (`make deploy ENV=prod`, see development.md).
 - Cloudflare Tunnel (hostname from `.env.prod`): feature **app-tunnel**.
 - Any real data sources or product logic.
 

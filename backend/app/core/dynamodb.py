@@ -12,9 +12,10 @@ from app.core.config import get_settings
 @lru_cache
 def client() -> Any:
     settings = get_settings()
-    # DynamoDB Local accepts any credentials; real ones come from the AWS profile on deploy.
-    os.environ.setdefault("AWS_ACCESS_KEY_ID", "local")
-    os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "local")
+    if settings.dynamodb_url:
+        # DynamoDB Local accepts any credentials; on AWS the Lambda role provides real ones.
+        os.environ.setdefault("AWS_ACCESS_KEY_ID", "local")
+        os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "local")
     return boto3.client(
         "dynamodb", endpoint_url=settings.dynamodb_url, region_name=settings.aws_region
     )

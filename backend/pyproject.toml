@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "boto3>=1.35",
     "fastapi>=0.115",
+    "mangum>=0.19",
     "mcp>=1.20",
     "pydantic-settings>=2.6",
     "pyjwt[crypto]>=2.10",
