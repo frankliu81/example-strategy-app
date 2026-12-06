@@ -35,7 +35,8 @@ A module grows its own `schemas.py` / `repository.py` when it needs them; shared
 - Only `core/dynamodb.py` and module repositories know DynamoDB keys and table names (derived from `APP_ID` and `APP_ENV`).
 - Private endpoints take `user: CurrentUser` (or the router gets `dependencies=[Depends(current_user)]`). Per-user data goes through `core/user_data.py`, which builds keys only from that verified user, never from request input.
 - Every private query is scoped by the caller's user id; no repository method reads another user's partition.
-- External APIs only through `sources/` adapters, with caching and rate limiting.
+- External APIs only through `sources/` adapters, with caching and rate limiting. Keep one list of every external source: what it's used for, its key (and where the key lives), plan limits and **licence terms**. Check the terms before a page shows the data, especially a public page: free plans are often personal use only.
+- **Create each AWS client once and reuse it** (a cached function, as `core/dynamodb.py` does with `@lru_cache`), never `boto3.client(...)` per call: on Lambda each new client costs a few hundred milliseconds, so a page that reads 15 files that way waits seconds.
 - Pydantic models for every request/response; they generate the OpenAPI spec, and `make api-client` turns that into the frontend's types (CI checks they're current).
 - Pure functions for calculations and business rules, with unit tests.
 - No secrets in code; settings come from env / SSM.
