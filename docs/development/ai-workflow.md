@@ -45,7 +45,7 @@ Module folder template: [docs/modules/_template/](../modules/_template/).
 6. **PR.** Claude runs `scripts/privacy-check.sh`, pushes, opens a PR and **gives the owner the link** using the template: always Why · What changed; the other sections only when there is something to call out.
 7. **CI.** GitHub Actions runs lint, type checks and tests.
 8. **Review.** Claude reviews against `code-review.md` and posts findings; I review.
-9. **Merge.** I merge (for now). The PR has ticked the acceptance criteria it built.
+9. **Merge.** I merge (for now). Claude watches the PR with a background `gh` loop (CLAUDE.md, Hard rules) and cleans up its branch when the loop reports the merge; a session that was closed does it at the next session start. The PR has ticked the acceptance criteria it built.
 
 ## Where to work: Cowork vs. Claude Code
 

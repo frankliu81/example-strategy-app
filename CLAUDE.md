@@ -34,7 +34,7 @@ Handle the main case and iterate. Small diffs. No over-engineering or speculativ
 ## Hard rules
 
 - **Never commit** `context/`, `data/`, `.env*`, `.secrets/`, account numbers, real personal or financial data, tokens, people's names, or company/product names. **Run `scripts/privacy-check.sh` before every push**; never push if it fails.
-- After a PR merges: `git fetch --prune`, switch to `main`, pull, delete the merged local branch.
+- After a PR merges: `git fetch --prune`, switch to `main`, pull, delete the merged local branch. **Watch for the merge instead of waiting to be told:** right after opening a PR, start one background `until` loop (`gh pr view [N] --json state`, `sleep 60`, exits on `MERGED` or `CLOSED`) with `run_in_background`; it costs no tokens until it exits. When it fires, run the cleanup above. Never poll with repeated model turns or `/loop`.
 - Never hard-code resource names; derive them from `APP_ID` and `APP_ENV` (`<APP_ID>-<env>-…`, every resource suffixed `-dev` or `-prod`; see TC-017).
 - Hostnames, account ids and other deployment details live in `.env.prod` / `.env.dev` (gitignored); `.env.example` documents the keys with placeholders.
 - No paid services or recurring costs without an accepted technology-choice record.
