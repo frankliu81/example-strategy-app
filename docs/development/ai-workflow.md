@@ -71,7 +71,10 @@ Setup for each: [developer-setup.md](developer-setup.md). Both read `CLAUDE.md` 
 - **AWS from the terminal, not the browser.** Log in first (`aws sso login --profile [profile]`), tell Claude which profile and environment to use, and let it read CloudWatch logs, Lambda config and DynamoDB through the AWS CLI. Much cheaper and more precise than clicking through the console. Read-only in prod unless you explicitly say otherwise.
 - **Plugins per project.** Install plugins (skills, agents) scoped to the repo, not globally, so a web-app plugin doesn't clutter other work. Turn off what a task doesn't need.
 - **Codebase awareness.** On a large existing codebase, a code-indexing plugin helps Claude reuse existing helpers instead of writing new ones.
-- **Model choice.** A smaller model handles well-scoped tasks (clear files, clear plan); use the larger model for design, tricky bugs and reviews.
+- **Model choice.** Match the model to the work:
+  - **Default model (Sonnet 5.5) builds:** well-scoped tasks with a clear plan, named files and acceptance criteria. Most feature work belongs here.
+  - **Larger model (Opus 5.5, medium effort) thinks:** feature plans, architecture and cross-module changes, tricky bugs, infrastructure/AWS debugging, PR reviews, and writing or reworking specs in Cowork (light spec edits are fine on the default model). The usual pattern: the larger model plans, the default model builds; switch with `/model`.
+  - **Ultracode** (`/effort ultracode`) is a Claude Code setting, not a model: the highest effort plus dynamic workflows, where Claude splits a task across several sub-agents in parallel. It costs several times the tokens and time of a normal session. Use it only for rare, big multi-part jobs (codebase-wide refactor, audit, migration, extracting a repo), then turn it off (`/effort ultracode off`).
 - **Context running out?** Rather than a handoff file in one chat, make sure the module's `requirements/` and `decisions/` are up to date, then start a fresh session.
 - **Tests are the bottleneck, not code.** When Claude writes code faster than people can test it, invest in automated integration tests and scripted deployment checks rather than more manual testing.
 
