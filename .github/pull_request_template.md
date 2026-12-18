@@ -1,3 +1,11 @@
+<!-- Start with the Reviewer brief below (3 short bullets, written for a CTO with little time); it replaces Things to check and Manual checks. -->
+
+## Reviewer brief
+
+- **Verify:** <!-- the 1–3 things worth trying by hand: page or command, what to look at -->
+- **Watch:** <!-- risky spots, assumptions, anything surprising, any test weakened or not written, any rule change -->
+- **Skip:** <!-- mechanical changes that need no attention -->
+
 <!-- Always fill in Why and What changed. Keep the other sections only when there is something to call out; delete them otherwise. -->
 
 ## Why
@@ -34,7 +42,4 @@
 
 - [ ]
 
-## Privacy
-
-- [ ] `scripts/privacy-check.sh` passed
-- [ ] No account numbers, real positions, balances, tokens or `context/` / `data/` / `.secrets/` files
+<!-- No Privacy section: scripts/privacy-check.sh runs before every push and in CI; mention it only if it failed or needed an exception. -->

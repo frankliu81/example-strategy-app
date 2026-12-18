@@ -27,6 +27,8 @@ Decisions start as **Proposed** and become **Accepted** once confirmed.
 | TC-015 | Frontend modularity | Shell + module federation remotes, runtime manifest, from day one | Accepted |
 | TC-016 | Mock data | Modules can run on Markdown/JSON mocks in their own `mocks/` folder | Accepted |
 | TC-017 | Environments | `APP_ENV` = `dev` / `prod`; every resource suffixed `-dev` / `-prod`; `.env.dev` / `.env.prod` | Accepted |
+| TC-018 | Software factory | Bounded runs of one agent over a Markdown backlog, under usage caps; never merges or deploys | Accepted |
+| TC-019 | Local AWS emulator | AWS's `aws-emulator` for S3, SSM and Lambda; DynamoDB stays on DynamoDB Local | Proposed |
 
 ---
 
@@ -158,6 +160,34 @@ Decisions start as **Proposed** and become **Accepted** once confirmed.
   - **Locally:** separate DynamoDB Local data folders (`data/prod/`, `data/dev/`) and ports, so both run at once. On AWS later: two stacks in one account.
   - **Data flows one way:** prod → dev (export/import, or sample data). Never dev → prod. Backups (TC-012) cover prod; dev is disposable.
   - **Default for development is dev.** Claude works against dev unless told otherwise.
+
+## TC-018: Software factory
+
+- **Status:** Accepted. Extends TC-014 (work tracking).
+- **Context:** Typing "push, merge, deploy" for every step doesn't scale. The usual advice from people running agent-driven "software factories": a backlog, written guardrails, a Definition of Done per task, and a loop. Constraints: no new paid service, the Claude plan's 5-hour and weekly usage must not run out, and design stays with a human.
+- **Options:**
+
+  | Option | Verdict |
+  |---|---|
+  | Chat-driven work with manual PR review | Safe and cheap, but the owner is the bottleneck. Still how design work happens. |
+  | Unattended all-day runs with sub-agent audit loops | Burns tokens undirected; no design check-ins. Not chosen. |
+  | **Bounded runs of a single agent over a Markdown backlog, under usage caps** | No new cost; fits the spec-per-module workflow. **Chosen.** |
+  | GitHub Issues or Jira as the backlog | Specs with AC checkboxes already are the backlog (TC-014). Not chosen. |
+
+- **Decision:** see [factory.md](../factory/factory.md): usage caps the owner enforces, runs of 15 to 30 minutes with a task cap, stop conditions, one review per task, up to 3 open PRs without conflicts, the factory commits, pushes and opens PRs but never merges or deploys, a design check-in every 3 merged code PRs, and an attempts log so bad ideas aren't retried. A chat follows the same rules; only who says push differs. Emulators before real AWS (TC-019).
+- **Consequences:** more PRs to review, so each starts with a Reviewer brief. Claude can't read usage, so the owner watches the meter and stops a run that climbs too fast. The guardrails grow from review comments.
+
+## TC-019: Local AWS emulator
+
+- **Status:** Proposed. Extends TC-002 and TC-018.
+- **Context:** The factory needs cheap, fast loops that never touch real AWS. DynamoDB Local covers only the data layer.
+- **Option:** [`aws/aws-emulator`](https://github.com/aws/aws-emulator): AWS's own local emulator (CC0 licence, no fee, no AWS account), one HTTPS endpoint for many services. Not for production or security testing.
+- **Findings from a spike (Apple silicon, Docker):**
+  - No prebuilt image: build one on `amazonlinux:2023-minimal` from AWS's RPM; run with 2 GB memory on `127.0.0.1:9297`. It writes credentials and a CA certificate to the mounted `$HOME/.aws/emulator/9297/`.
+  - **Telemetry is on by default**; set `EMULATOR_TELEMETRY=off`.
+  - **It checks request signatures**: pass its key pair as `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and its `ca.pem` as `AWS_CA_BUNDLE`.
+  - S3, SSM and DynamoDB calls worked; the backend test suite passed against its DynamoDB. Unlike DynamoDB Local, a new table takes a moment to go ACTIVE, so `ensure_tables()` waits for it (also right for real AWS).
+- **Decision (hybrid):** keep DynamoDB Local for the data layer; use the emulator only for what has no local stand-in: S3, SSM and Lambda (point them at it with `AWS_ENDPOINT_URL_S3` / `AWS_ENDPOINT_URL_SSM`). CDK deploys worked in the spike, but nothing depends on them. Add the container only when a task needs it (G3), with a `make` target and compose service, and pin a release: the project is new and changes often.
 
 ## Appendix: decisions in short
 

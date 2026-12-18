@@ -31,6 +31,7 @@ The people shipping whole products without hand-coding mostly follow the same pa
 | Conventions | `docs/development/backend.md`, `frontend.md` | How code is written |
 | Review checklist | `docs/development/code-review.md` | What reviews check |
 | Work items | GitHub Issues, optional (see below) | Requests from others, bugs, follow-ups |
+| Software factory | `docs/factory/` | Loop, usage limits, backlog queue, attempts log, invariants, test guardrails |
 
 Module folder template: [docs/modules/_template/](../modules/_template/).
 
@@ -102,6 +103,7 @@ Setup steps: [developer-setup.md](developer-setup.md).
 |---|---|---|
 | **L1** (now) | Claude writes code and commits locally; I push and merge | Repo access |
 | **L2** | Claude also pushes branches and opens PRs | GitHub credential for Claude (fine-grained token, this repo only) |
+| **L2/L3, factory runs** | On request, Claude works the `ready` backlog within usage limits: builds, tests, reviews once, pushes and opens up to 3 PRs; I review and merge. See [docs/factory/](../factory/factory.md) | Limits, stop conditions, design check-ins |
 | **L3** | Claude reviews PRs against `code-review.md` and comments | L2 + PR comment permission |
 | **L4** | Claude merges when CI is green, review passes and I've added an `approved` label | Branch protection on `main`, required checks |
 | **L5** | Claude merges low-risk PRs (docs, tests, small fixes) without my label; I review larger ones | Track record at L4; risk labels |
@@ -113,9 +115,10 @@ Merging is better done through the GitHub API than by clicking in Chrome: it's a
 - Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/) (`feat(macro): add next-week calendar`).
 - PR title = conventional commit summary; body follows `.github/pull_request_template.md`.
-- **PR size:** aim for **≤ ~500 changed lines** (excluding generated files and lockfiles). Bigger work gets split into a series of PRs. Docs-heavy setup PRs are the exception.
+- **PR size:** aim for **≤ ~1000 changed lines** (excluding generated files and lockfiles). Bigger work gets split into a series of PRs. Docs-heavy setup PRs are the exception.
 - **Commits in a PR:** **one commit by default**, like a developer squashing their work before review; two only when there's a real seam a reviewer benefits from (e.g. a refactor plus a feature). No "fix typo" / "address review" commits left in the branch.
-- **One PR at a time:** start the next PR after the previous one merges. Stacked PRs only when the owner asks; they add merge commits and must be merged in order.
+- **Up to 3 PRs open at once**, like a small team. They may touch the same module if the changes don't conflict: try a merge against the other open branches (`git merge-tree`) before opening, and rebase onto `main` after one merges. Each branch starts from current `main`; PRs that depend on each other wait for the first to merge.
+- **Factory runs commit and push on their own** (never merge or deploy); see [factory.md](../factory/factory.md).
 - **Stage while we talk, commit when asked:** while we iterate in chat, Claude edits files and **stages** them (`git add`) but doesn't commit or push. When the owner says "push" / "let's push a PR", Claude writes the commit (usually one) summarizing what changed, runs the privacy check, pushes, and opens or updates the PR.
 - **Review fixes after a push:** changes requested on a pushed PR are staged the same way, then folded into the commit they belong to (`git commit --fixup=<sha>`, `git rebase -i --autosquash main` run non-interactively) and pushed with `git push --force-with-lease` when the owner says push.
 - **Merge:** a regular merge commit (GitHub's default "Merge pull request"). The PR's clean commit(s) land on `main` as they are, which is why branch history must be tidy. To undo a whole PR, use the **Revert** button on the merged PR (or `git revert -m 1 <merge-sha>`).

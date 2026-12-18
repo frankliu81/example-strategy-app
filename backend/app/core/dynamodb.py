@@ -44,3 +44,5 @@ def ensure_tables() -> None:
             ],
             BillingMode="PAY_PER_REQUEST",
         )
+        # Real DynamoDB (and the AWS emulator) take a moment to go ACTIVE; DynamoDB Local doesn't.
+        client().get_waiter("table_exists").wait(TableName=name)
