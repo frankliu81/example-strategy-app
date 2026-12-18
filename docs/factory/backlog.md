@@ -1,0 +1,21 @@
+# Factory backlog
+
+The backlog is the **unchecked acceptance criteria** in `docs/modules/*/requirements/*.md`. This file is only the queue: which tasks the factory may take, in what order. Only the owner moves a task to `ready`.
+
+## States
+
+| State | Meaning |
+|---|---|
+| `needs-design` | Needs a decision or plan from the owner first. The factory may only write the plan and stop. |
+| `ready` | Spec approved, Definition of Done written ([task-template.md](task-template.md)). The factory may build it. |
+| `in progress` | A branch or PR exists (link it). |
+| `blocked` | Waiting on something; say what. |
+| `done` | Merged; the AC is ticked in its spec. Remove the row after a month. |
+
+## Queue
+
+| # | Task | Spec / AC | State | PR |
+|---|---|---|---|---|
+| | | | | |
+
+Add rows as the owner promotes ACs from the module specs. Keep at most ~10 `ready` rows so the factory can't wander far from the owner's current thinking.

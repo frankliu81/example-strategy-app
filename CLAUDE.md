@@ -16,6 +16,13 @@ example-strategy-app: a starter for AI-assisted web apps (React shell with modul
 6. PM / mock-first module building: [developer-pm.md](docs/development/developer-pm.md).
 7. Conventions: [backend.md](docs/development/backend.md), [frontend.md](docs/development/frontend.md); review checklist: [code-review.md](docs/development/code-review.md).
 
+### Read when (software factory, [docs/factory/](docs/factory/factory.md))
+
+- Running a long or autonomous task, or the owner says "factory": [factory.md](docs/factory/factory.md) (loop, usage limits, stop conditions), [backlog.md](docs/factory/backlog.md) (only `ready` tasks).
+- Before starting any task in an area: [attempts.md](docs/factory/attempts.md) (don't retry what failed); append to it after.
+- Designing or changing behaviour: [invariants.md](docs/factory/invariants.md). Writing tests: [test-guardrails.md](docs/factory/test-guardrails.md).
+- Changing existing code: trace the call stack end to end and read the surrounding code; fix the cause in the right layer, don't patch the symptom.
+
 ## Session start checks
 
 - Clean up merged branches (see Hard rules).
@@ -31,13 +38,16 @@ Handle the main case and iterate. Small diffs. No over-engineering or speculativ
 - Never hard-code resource names; derive them from `APP_ID` and `APP_ENV` (`<APP_ID>-<env>-…`, every resource suffixed `-dev` or `-prod`; see TC-017).
 - Hostnames, account ids and other deployment details live in `.env.prod` / `.env.dev` (gitignored); `.env.example` documents the keys with placeholders.
 - No paid services or recurring costs without an accepted technology-choice record.
-- Work on a branch, never directly on `main`. One feature slice per PR, ≤ ~500 changed lines, **one commit by default** (two only for a real seam, e.g. refactor + feature); one PR open at a time, no stacked PRs unless the owner asks; fold review fixes into that commit (fixup + autosquash, `--force-with-lease`). See ai-workflow.md.
+- Work on a branch, never directly on `main`. One feature slice per PR, ≤ ~1000 changed lines (generated files and lockfiles excluded; split above that), **one commit by default** (two only for a real seam, e.g. refactor + feature); up to 3 PRs open at once (same module is fine if the changes don't conflict; check with `git merge-tree`, rebase after one merges); fold review fixes into that commit (fixup + autosquash, `--force-with-lease`). See ai-workflow.md.
 - **Acceptance criteria are checkboxes:** build the unchecked ones; tick each one you build in the same PR (`- [x] ACn. … (#PR)`). Never renumber.
 - **Pull `main` before starting work.** Cowork and Claude Code use separate clones; specs and code meet in `main` through PRs.
-- **Stage, don't commit, while iterating in chat.** Commit and push only when the owner says to push.
+- **Stage, don't commit, while iterating in chat.** Commit and push only when the owner says to push. **Exception, factory runs** (the owner asked for one, see factory.md): commit, push the branch and open the PR on your own; never merge, never deploy. Run the privacy check before every push and mention it only when it fails.
+- **Usage limits for long or autonomous runs:** the owner enforces the caps in factory.md (Claude can't read the meter); keep runs to bounded 15–30 minute bursts and stop when the owner says a cap is reached or close.
+- **PR descriptions** start with the Reviewer brief (Verify · Watch · Skip), written for a CTO with minimal time. End-of-run reports: a table of PR links, what to verify, CI status, what's blocked; no play-by-play.
+- **Rule changes** (CLAUDE.md, `docs/factory/`) go in their own docs PR, listed under Watch, never inside the PR that benefits from them.
 - Update the relevant requirements/architecture docs in the same PR as the code.
 - Architecture changes need a new or updated `TC-NNN` entry in technology-choices.md.
 - The tool gives decision support only; never add trade execution.
 - **Always give the owner the PR link** when opening or updating a PR.
-- PR descriptions follow `.github/pull_request_template.md`: always **Why** and **What changed**; add Not in this PR · Things to check · Testing · Manual checks only when there is something to call out. The privacy check still runs before every push.
+- PR descriptions follow `.github/pull_request_template.md`: always the Reviewer brief, **Why** and **What changed**; add Not in this PR · Testing only when there is something to call out (the brief replaces Things to check and Manual checks). The privacy check still runs before every push.
 - In Markdown, write placeholders as `[name]` or inside backticks, never a raw `<name>`: previews treat it as an HTML tag and can hide the rest of the page.
