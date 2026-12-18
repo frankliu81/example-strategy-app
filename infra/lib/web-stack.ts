@@ -23,6 +23,12 @@ export interface WebStackProps extends StackProps {
   frontendDir: string;
   /** The API's Lambda Function URL; CloudFront sends /api/* there (app-deploy-aws AC3). */
   api?: lambda.IFunctionUrl;
+  /** Sent to the API as `x-origin-verify`, so only CloudFront can reach it. */
+  originSecret?: string;
+}
+
+export function originHeaders(originSecret?: string): Record<string, string> {
+  return originSecret ? { 'x-origin-verify': originSecret } : {};
 }
 
 /** Production module list: same entries, each loaded from CloudFront at `/modules/[id]/`. */
@@ -37,7 +43,7 @@ export class WebStack extends Stack {
 
   constructor(scope: Construct, id: string, props: WebStackProps) {
     super(scope, id, props);
-    const { appId, appEnv, frontendDir, api } = props;
+    const { appId, appEnv, frontendDir, api, originSecret } = props;
 
     this.bucket = new s3.Bucket(this, 'Site', {
       bucketName: `${appId}-${appEnv}-web-${this.account}`,
@@ -75,7 +81,7 @@ export class WebStack extends Stack {
       additionalBehaviors: api
         ? {
             '/api/*': {
-              origin: new origins.FunctionUrlOrigin(api),
+              origin: new origins.FunctionUrlOrigin(api, { customHeaders: originHeaders(originSecret) }),
               viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.HTTPS_ONLY,
               allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
               cachePolicy: apiCache,

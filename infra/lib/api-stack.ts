@@ -14,6 +14,8 @@ export interface ApiStackProps extends StackProps {
   appEnv: 'dev' | 'prod';
   /** The repo's `backend/` folder (uv project). */
   backendDir: string;
+  /** CloudFront sends it on every API request; the API refuses requests without it. */
+  originSecret?: string;
 }
 
 /** The FastAPI app on one Lambda (Function URL) + the two DynamoDB tables (app-deploy-aws AC3). */
@@ -22,7 +24,7 @@ export class ApiStack extends Stack {
 
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
-    const { appId, appEnv, backendDir } = props;
+    const { appId, appEnv, backendDir, originSecret } = props;
     const name = (suffix: string) => `${appId}-${appEnv}-${suffix}`;
     const prod = appEnv === 'prod';
 
@@ -57,7 +59,12 @@ export class ApiStack extends Stack {
       memorySize: 512,
       timeout: Duration.seconds(15),
       reservedConcurrentExecutions: 5, // cost guard: at most 5 at once
-      environment: { APP_ID: appId, APP_ENV: appEnv, SSM_PREFIX: ssmPrefix },
+      environment: {
+        APP_ID: appId,
+        APP_ENV: appEnv,
+        SSM_PREFIX: ssmPrefix,
+        ...(originSecret ? { ORIGIN_SECRET: originSecret } : {}),
+      },
       logGroup: new logs.LogGroup(this, 'ApiLogs', {
         logGroupName: `/aws/lambda/${name('api')}`,
         retention: logs.RetentionDays.ONE_MONTH,

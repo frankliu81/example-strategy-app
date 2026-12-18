@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -21,8 +22,8 @@ function synth() {
   const app = new App({ context: { 'aws:cdk:bundling-stacks': [] } });
   const env = { account: '111111111111', region: 'us-west-2' };
   const root = fakeDirs();
-  const api = new ApiStack(app, 'test-app-prod-api', { env, appId: 'test-app', appEnv: 'prod', backendDir: join(root, 'backend') });
-  const web = new WebStack(app, 'test-app-prod-web', { env, appId: 'test-app', appEnv: 'prod', frontendDir: join(root, 'frontend'), api: api.functionUrl });
+  const api = new ApiStack(app, 'test-app-prod-api', { env, appId: 'test-app', appEnv: 'prod', backendDir: join(root, 'backend'), originSecret: 'secret' });
+  const web = new WebStack(app, 'test-app-prod-web', { env, appId: 'test-app', appEnv: 'prod', frontendDir: join(root, 'frontend'), api: api.functionUrl, originSecret: 'secret' });
   return { api: Template.fromStack(api), web: Template.fromStack(web) };
 }
 
@@ -65,4 +66,14 @@ test('CloudFront sends /api/* to the Lambda, uncached, forwarding the login toke
       }),
     }),
   });
+});
+
+test('only CloudFront reaches the API: the Lambda gets the secret, the API origin sends it', () => {
+  const { api, web } = synth();
+  api.hasResourceProperties('AWS::Lambda::Function', {
+    FunctionName: 'test-app-prod-api',
+    Environment: { Variables: Match.objectLike({ ORIGIN_SECRET: 'secret' }) },
+  });
+  const [dist] = Object.values(web.findResources('AWS::CloudFront::Distribution'));
+  assert.match(JSON.stringify(dist.Properties.DistributionConfig.Origins), /x-origin-verify.*secret/);
 });

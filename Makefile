@@ -59,6 +59,9 @@ infra-bootstrap:  ## One-time per account and region: CDK bootstrap (after `aws 
 	$(CDK) bootstrap
 
 infra-deploy:  ## Deploy the stacks for ENV; writes their outputs into .env.<env>
+	@# Only CloudFront may call the API: a random secret per env, created once, never printed.
+	@if ! grep -qs '^ORIGIN_SECRET=' .env.$(ENV); then \
+	  echo "ORIGIN_SECRET=$$(openssl rand -hex 24)" >> .env.$(ENV) && echo "Created ORIGIN_SECRET in .env.$(ENV)"; fi
 	$(CDK) deploy --all --require-approval never --outputs-file ../data/$(ENV)/cdk-outputs.json \
 	  $(if $(wildcard $(GOOGLE_SECRET_FILE)),--parameters $(APP_ID)-$(ENV)-auth:GoogleClientSecret="$$(cat ../$(GOOGLE_SECRET_FILE))")
 	scripts/cdk-outputs-to-env.py $(ENV)
