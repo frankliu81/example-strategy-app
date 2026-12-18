@@ -85,6 +85,7 @@ make deploy ENV=prod      # builds the frontend; deploys api (Lambda + DynamoDB)
 - Each module is served from `/modules/[id]/`; the deploy generates the production module list and `/config.json` (login settings the shell reads at startup), so one build works anywhere.
 - The API is the same FastAPI app on one Lambda (`app/lambda_handler.py`, Mangum), packaged with `uv` for Linux ARM (no Docker); CloudFront routes `/api/*` to it uncached. Login settings reach it through SSM Parameter Store (`/[APP_ID]/prod/…`), written by the auth stack.
 - Prod tables: provisioned 5/5 each (inside the always-free tier), point-in-time recovery on the user table, kept if the stack is deleted.
+- **Only CloudFront can call the API:** the first `make deploy` for an env writes a random `ORIGIN_SECRET` into `.env.[env]`; CloudFront sends it as `x-origin-verify` and the API refuses requests without it, so the Lambda's own URL is useless on its own.
 - **Dev on AWS (optional):** `make deploy ENV=dev` deploys the same stacks with `-dev` names, e.g. as the base for milestone checks (factory.md); day-to-day dev stays local. Its tables fit the free tier next to prod's (20 of 25 capacity units).
 - `DEPLOY_MOCK=true make deploy ENV=prod` deploys sample data instead of the API (e.g. to test the frontend alone).
 

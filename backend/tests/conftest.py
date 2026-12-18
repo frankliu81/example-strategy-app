@@ -8,6 +8,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 # Own table names so tests never touch dev or prod data (set before the app is imported).
 os.environ["APP_ID"] = "pytest-app"
 os.environ["APP_ENV"] = "dev"
+# .env.[env] may hold a deployed stack's CloudFront secret; tests call the app directly.
+os.environ["ORIGIN_SECRET"] = ""
 # A fake Cognito pool; tokens are signed with a local key instead of Cognito's.
 ISSUER = "https://cognito-idp.us-west-2.amazonaws.com/us-west-2_pytest"
 CLIENT_ID = "pytest-client"

@@ -17,6 +17,10 @@ const app = new App();
 // CDK_SYNTH_ONLY (CI): templates only, no Lambda packaging (CI has no uv); the infra tests do the same.
 if (process.env.CDK_SYNTH_ONLY) app.node.setContext('aws:cdk:bundling-stacks', []);
 
+// Only CloudFront may call the API; `make infra-deploy` creates the secret per env.
+const originSecret = process.env.ORIGIN_SECRET || undefined;
+if (!originSecret) throw new Error(`ORIGIN_SECRET is missing from .env.${appEnv}`);
+
 const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.AWS_REGION ?? 'us-west-2' };
 
 // Both envs can be hosted on AWS with the same stacks; day-to-day dev runs locally.
@@ -26,6 +30,7 @@ const api = new ApiStack(app, `${appId}-${appEnv}-api`, {
   appId,
   appEnv,
   backendDir: fileURLToPath(new URL('../../backend', import.meta.url)),
+  originSecret,
 });
 const web = new WebStack(app, `${appId}-${appEnv}-web`, {
   env,
@@ -33,6 +38,7 @@ const web = new WebStack(app, `${appId}-${appEnv}-web`, {
   appEnv,
   frontendDir: fileURLToPath(new URL('../../frontend', import.meta.url)),
   api: api.functionUrl,
+  originSecret,
 });
 
 new AuthStack(app, `${appId}-${appEnv}-auth`, {

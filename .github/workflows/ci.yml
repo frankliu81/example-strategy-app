@@ -83,12 +83,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      # Templates only: no Lambda packaging and an empty frontend build.
-      # The infra tests check the templates themselves.
+      # Templates only: no Lambda packaging, an empty frontend build, a placeholder secret
+      # (real secrets live in .env.[env]). The infra tests check the templates themselves.
       - run: mkdir -p ../frontend/shell/dist && touch ../frontend/shell/dist/index.html
       - run: pnpm -s cdk synth -q
         env:
           CDK_SYNTH_ONLY: '1'
+          ORIGIN_SECRET: ci-synth-only
 
   privacy:
     if: github.event_name == 'pull_request'
