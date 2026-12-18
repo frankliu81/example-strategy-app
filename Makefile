@@ -45,7 +45,8 @@ fmt:  ## Auto-format and fix lint
 	cd backend && uv run ruff format . && uv run ruff check --fix .
 
 api-client:  ## Regenerate the frontend API types from the backend's OpenAPI spec (after API changes)
-	cd backend && uv run --quiet python -m app.openapi > ../frontend/packages/api-client/openapi.json
+	@# APP_ID pinned to the committed default, so CI (which has no .env) generates the same file.
+	cd backend && APP_ID=example-strategy-app uv run --quiet python -m app.openapi > ../frontend/packages/api-client/openapi.json
 	cd frontend && pnpm -s --filter @app/api-client generate
 
 mcp:  ## Run the MCP server over stdio (for Claude Desktop / Code; see backend.md)

@@ -67,7 +67,7 @@ At the end of a run, one message: a table of PRs (link, one line, what to verify
 
 ## Local emulators before real AWS
 
-Test on the Mac first; it keeps loops cheap and fast. DynamoDB Local (`make up`) covers the data layer. Real AWS is for the owner's `make deploy`; the factory never deploys. AWS's own `aws-emulator` (TC-019) covers S3, SSM and Lambda when a task needs them; until it is set up, that code is tested with fakes or by the owner on dev AWS.
+Test on the Mac first; it keeps loops cheap and fast. The local stack and emulators are the **inner loop**; a deploy to AWS comes only per milestone (e.g. a finished slice), to the existing dev environment (the same stacks as prod with `ENV=dev`), never per PR, and only once the owner allows it with a role that can only touch `-dev` resources. DynamoDB Local (`make up`) covers the data layer. Real AWS is for the owner's `make deploy`; the factory never deploys. AWS's own `aws-emulator` (TC-019) covers S3, SSM and Lambda when a task needs them; until it is set up, that code is tested with fakes or by the owner on dev AWS.
 
 ## History: attempts, not just results
 

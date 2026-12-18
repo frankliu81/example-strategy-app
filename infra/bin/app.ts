@@ -14,29 +14,26 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const appId = process.env.APP_ID ?? 'example-strategy-app';
 const app = new App();
+// CDK_SYNTH_ONLY (CI): templates only, no Lambda packaging (CI has no uv); the infra tests do the same.
+if (process.env.CDK_SYNTH_ONLY) app.node.setContext('aws:cdk:bundling-stacks', []);
 
 const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.AWS_REGION ?? 'us-west-2' };
 
-// Prod is hosted on AWS; dev runs locally, so only its auth stack is deployed.
+// Both envs can be hosted on AWS with the same stacks; day-to-day dev runs locally.
 // Order: api -> web (routes /api/* to it) -> auth (callback from web; writes settings for both).
-const api =
-  appEnv === 'prod'
-    ? new ApiStack(app, `${appId}-${appEnv}-api`, {
-        env,
-        appId,
-        appEnv,
-        backendDir: fileURLToPath(new URL('../../backend', import.meta.url)),
-      })
-    : undefined;
-const web = api
-  ? new WebStack(app, `${appId}-${appEnv}-web`, {
-      env,
-      appId,
-      appEnv,
-      frontendDir: fileURLToPath(new URL('../../frontend', import.meta.url)),
-      api: api.functionUrl,
-    })
-  : undefined;
+const api = new ApiStack(app, `${appId}-${appEnv}-api`, {
+  env,
+  appId,
+  appEnv,
+  backendDir: fileURLToPath(new URL('../../backend', import.meta.url)),
+});
+const web = new WebStack(app, `${appId}-${appEnv}-web`, {
+  env,
+  appId,
+  appEnv,
+  frontendDir: fileURLToPath(new URL('../../frontend', import.meta.url)),
+  api: api.functionUrl,
+});
 
 new AuthStack(app, `${appId}-${appEnv}-auth`, {
   env,
