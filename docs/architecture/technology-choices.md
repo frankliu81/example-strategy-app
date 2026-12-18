@@ -157,7 +157,7 @@ Decisions start as **Proposed** and become **Accepted** once confirmed.
   - **Every resource name carries its environment, prod included:** `<APP_ID>-prod-public`, `<APP_ID>-dev-public`, Cognito pools, stacks, buckets, log groups, SSM paths. An unlabeled resource is then always a bug, never a guess about whether it's prod.
   - **Exceptions (user-facing):** the prod tunnel hostname and URLs have no suffix (`<APP_ID>.<domain>`); dev would be `<APP_ID>-dev.<domain>` if ever needed. The page title is plain in prod and shows a DEV badge in dev.
   - **Config:** `.env.prod` and `.env.dev`, both gitignored; `.env.example` lists the keys with placeholders.
-  - **Locally:** separate DynamoDB Local data folders (`data/prod/`, `data/dev/`) and ports, so both run at once. On AWS later: two stacks in one account.
+  - **Locally:** separate DynamoDB Local data folders (`data/prod/`, `data/dev/`) and ports, so both run at once. On AWS: the same stacks for both envs in one account (`make deploy ENV=dev`); day-to-day dev stays local.
   - **Data flows one way:** prod → dev (export/import, or sample data). Never dev → prod. Backups (TC-012) cover prod; dev is disposable.
   - **Default for development is dev.** Claude works against dev unless told otherwise.
 
