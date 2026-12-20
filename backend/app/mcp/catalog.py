@@ -1,12 +1,16 @@
-"""The MCP tool catalog: every tool is defined here once (name, description, input model) and the
-servers register it, so every server offers the same tools.
+"""The MCP tool catalog: every tool is defined here once (name, description, input model) and both
+servers register it, so the local and the hosted server always offer the same tools.
 
 What differs is only where the data comes from, which a `Backend` answers:
+- hosted (`remote.py`): the services in process, for the verified Cognito user;
 - local (`server.py`): the deployed app's `/api` over HTTP, as the signed-in user (`app_api`).
-A new tool is one function here plus one method on each backend.
+A new tool is one function here plus one method on each backend; a test fails if the two servers
+ever list different tools.
 """
 
+import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Protocol
 
 from mcp.server.mcpserver import MCPServer
@@ -16,7 +20,22 @@ from mcp.types import ToolAnnotations
 from app.core.auth import current_user
 from app.modules import MODULES, router_module
 
+INSTRUCTIONS = (
+    "Call get_playbook first in any chat about this app and follow it. "
+    "Confirm with the user before any write."
+)
+
+PLAYBOOK = Path(__file__).with_name("playbook.md")
 READ_ONLY = ToolAnnotations(read_only_hint=True)
+
+
+def playbook() -> dict[str, Any]:
+    """The playbook file shipped with this code: its front-matter version and its Markdown."""
+    text = PLAYBOOK.read_text(encoding="utf-8")
+    m = re.match(r"---\nversion: (\d+)\n---\n(.*)", text, re.DOTALL)
+    if not m:
+        raise ToolError("The playbook file is missing its version")
+    return {"version": int(m.group(1)), "playbook": m.group(2).strip()}
 
 
 class Backend(Protocol):
@@ -35,6 +54,11 @@ def is_public(module: str) -> bool:
 
 def register(server: MCPServer, backend: Callable[[], Backend]) -> None:
     """Add every tool to `server`; `backend()` is called per tool call."""
+
+    @server.tool(annotations=READ_ONLY)
+    def get_playbook() -> dict[str, Any]:
+        """How a chat behaves with this app (rules and layouts), with its version. Read-only."""
+        return playbook()
 
     @server.tool(annotations=READ_ONLY)
     def health() -> dict[str, Any]:

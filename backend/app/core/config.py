@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     # From the deployed auth stack (make infra-deploy writes them to .env.<env>).
     cognito_issuer: str | None = None
     cognito_client_id: str | None = None
+    # The hosted MCP endpoint accepts access tokens from this client only (never the web client's).
+    cognito_mcp_client_id: str | None = None
     # The hosted sign-in domain (the local MCP server signs in here) and the deployed site
     # (its /api reaches the API; the MCP server calls it).
     cognito_domain: str | None = None

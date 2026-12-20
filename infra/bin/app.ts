@@ -49,5 +49,7 @@ new AuthStack(app, `${appId}-${appEnv}-auth`, {
   // Prod's address comes from the web stack; dev defaults to the local shell.
   appUrls: (process.env.APP_URLS ?? (appEnv === 'prod' ? '' : 'http://localhost:5173')).split(',').filter(Boolean),
   googleClientId: process.env.GOOGLE_CLIENT_ID || undefined,
+  // The MCP connector's redirect URI(s), comma-separated; read off its first sign-in attempt.
+  mcpCallbackUrls: (process.env.MCP_CALLBACK_URLS ?? '').split(',').filter(Boolean),
   web,
 });

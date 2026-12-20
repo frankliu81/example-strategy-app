@@ -2,6 +2,8 @@
 ENV ?= dev
 ENV_FILE := $(wildcard .env.$(ENV))
 COMPOSE := APP_ENV=$(ENV) docker compose $(if $(ENV_FILE),--env-file $(ENV_FILE))
+AWS_REGION ?= $(or $(shell grep -s '^AWS_REGION=' .env.$(ENV) | cut -d= -f2),us-west-2)
+USER_POOL_ID = $(shell grep -s '^COGNITO_ISSUER=' .env.$(ENV) | sed 's|.*/||')
 AWS_PROFILE ?= $(shell grep -s '^AWS_PROFILE=' .env.$(ENV) | cut -d= -f2)
 CDK := cd infra && APP_ENV=$(ENV) pnpm -s cdk --profile $(AWS_PROFILE)
 GOOGLE_SECRET_FILE := .secrets/google-client-secret-$(ENV)
@@ -9,7 +11,7 @@ APP_ID ?= $(or $(shell grep -s '^APP_ID=' .env.$(ENV) | cut -d= -f2),example-str
 # Hosted modules read the real API (on Lambda). DEPLOY_MOCK=true deploys sample data instead.
 DEPLOY_MOCK ?= false
 
-.PHONY: help setup up down logs dev test lint fmt api-client mcp mcp-login mcp-logout infra-synth infra-bootstrap infra-deploy deploy
+.PHONY: help setup up down logs dev test lint fmt api-client mcp mcp-login mcp-logout mcp-client infra-synth infra-bootstrap infra-deploy deploy
 
 help:  ## List commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -60,6 +62,13 @@ mcp-login:  ## Sign the local MCP server in to the deployed app (browser, Google
 mcp-logout:  ## Remove the local MCP server's saved sign-in: make mcp-logout ENV=dev|prod
 	@test "$(origin ENV)" = "command line" -a "$(ENV)" != "" || { echo "Usage: make mcp-logout ENV=dev|prod" >&2; exit 1; }
 	@cd backend && APP_ENV=$(ENV) uv run --quiet python -m app.mcp.signin logout
+
+mcp-client:  ## Print the hosted MCP client's id and secret for a connector's dialog: make mcp-client ENV=dev|prod
+	@test "$(origin ENV)" = "command line" -a "$(ENV)" != "" || { echo "Usage: make mcp-client ENV=dev|prod" >&2; exit 1; }
+	@id=$$(grep -s '^COGNITO_MCP_CLIENT_ID=' .env.$(ENV) | cut -d= -f2); \
+	test -n "$$id" || { echo "No hosted MCP client yet: deploy the auth stack (make infra-deploy ENV=$(ENV))" >&2; exit 1; }; \
+	echo "Client ID:     $$id"; \
+	echo "Client secret: $$(aws cognito-idp describe-user-pool-client --profile $(AWS_PROFILE) --region $(AWS_REGION) --user-pool-id $(USER_POOL_ID) --client-id $$id --query UserPoolClient.ClientSecret --output text)"
 
 infra-synth:  ## Synthesize the CDK stacks (no AWS access needed)
 	cd infra && APP_ENV=$(ENV) pnpm -s cdk synth -q

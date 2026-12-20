@@ -27,10 +27,7 @@ class LocalBackend:
         return app_api.request("GET", "/api/me/preferences")
 
 
-server = MCPServer(
-    get_settings().app_id,
-    instructions="Read the app's modules (Macro, Index, Sector, ...): health, list, summaries.",
-)
+server = MCPServer(get_settings().app_id, instructions=catalog.INSTRUCTIONS)
 catalog.register(server, LocalBackend)
 
 

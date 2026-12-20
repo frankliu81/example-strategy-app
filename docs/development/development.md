@@ -87,7 +87,7 @@ The local MCP server lets Claude read the app and, once you sign in, your own da
 An **MCP server** is a program that offers tools (here `get_module_summary`) to Claude, which is the MCP client. The same program can run in two places, and what changes is how Claude reaches it:
 
 - **Local:** the program runs on your machine. Claude starts it itself, from the command in its config, and talks to it through the program's standard input and output. There is no address.
-- **Hosted:** the program runs in AWS. Claude does not start it; it is already running. You paste its **URL** into Claude's connectors, and Claude reaches it over the internet. The URL is only the *address* of the program, like a phone number is the address of a person.
+- **Hosted:** the program runs in AWS. Claude does not start it; it is already running. You paste its **URL** into Claude's connectors (or another chat app's; see [Connect a chat app](#connect-a-chat-app-hosted-mcp)), and Claude reaches it over the internet. The URL is only the *address* of the program, like a phone number is the address of a person.
 
 Either way the MCP server then gets data from the app. The local one does it by calling the app's API as you. `ENV=dev` or `ENV=prod` picks which deployed app the local server calls.
 
@@ -109,6 +109,18 @@ Three pieces, then: **the app** (web and API in AWS, as dev and prod), **the loc
 Running `make mcp ENV=dev` by hand starts the same server, but a server like this talks over its standard input and output, so nothing can connect to it afterwards. It is only a quick check that it starts without an error (for example `uv` not found, or a missing `ENV`). To try the tools interactively, use the MCP Inspector (`npx @modelcontextprotocol/inspector make -s mcp ENV=dev`), which starts the server itself and gives you a page to call the tools; the tests in `tests/test_mcp*.py` call the tools in code.
 
 For prod, add `"app-prod": { "command": "make", "args": ["-s", "mcp", "ENV=prod"] }` next to `app-dev` in `.mcp.json` (or just in your own Claude Code scope), and the same entry with `ENV=prod` to Claude Desktop's config.
+
+### Connect a chat app (hosted MCP)
+
+The hosted server lives at your site's address plus `/api/mcp` (a chat app needs an `https` URL; the site's CloudFront address is one). The chat apps differ in where you paste it; the sign-in is the same.
+
+1. Deploy the auth stack so the site has its own MCP client: `make infra-deploy ENV=dev` (it writes `COGNITO_MCP_CLIENT_ID` to `.env.dev`).
+2. `make mcp-client ENV=dev` prints the client id and secret (read from Cognito, never stored in the repo).
+3. Add the connector. In a **Claude connector** (Claude on the web or desktop: Settings, Connectors, add a custom connector), paste `[WEB_URL]/api/mcp`, open the advanced settings and paste the client id and secret, then sign in with Google. In **Claude Code**, from a terminal: `claude mcp add --transport http app-hosted-dev [WEB_URL]/api/mcp --client-id [id] --client-secret --callback-port 8766`, then sign in from `/mcp`. Other chat apps that take a URL, client id and secret work the same way; **Gemini** (Developer Mode: `gemini.google.com/devmode`, **Create new**, **Show more**) is one example.
+4. Some apps use a redirect address that depends on the server URL (Gemini shows it behind a **Copy redirect URI** button once the URL is typed). Put it in `MCP_CALLBACK_URLS` in `.env.dev` (comma-separated) and run `make infra-deploy ENV=dev` again. Prod has no MCP client until this is set.
+5. Try `get_playbook`, then `list_modules`.
+
+A chat app reads a server's tool list, tool text and instructions **once, when it connects**; anything a tool *returns* is fresh on every call. So reconnect only when a tool was added, removed or reworded; a change to the data or logic behind a tool, or to the playbook text, needs only a deploy.
 
 If something fails: "Not signed in" means run `make mcp-login ENV=[env]`; "port 8765 is busy" means close whatever holds it and retry; `make mcp` with no `ENV` prints a usage line on purpose.
 

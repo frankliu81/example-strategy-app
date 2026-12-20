@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from typing import Any
 
 import pytest
@@ -11,7 +12,8 @@ from mcp.types import CallToolResult, TextContent
 
 from app.core import dynamodb
 from app.main import app
-from app.mcp import app_api, signin
+from app.mcp import app_api, catalog, signin
+from app.mcp.remote import server as hosted_server
 from app.mcp.server import server
 from tests.conftest import make_token
 
@@ -31,15 +33,50 @@ def deployed_app(monkeypatch):
     monkeypatch.setattr(signin, "tokens", lambda: {"access": make_token()})
 
 
-def test_exposes_the_catalog_and_every_tool_is_read_only():
-    tools = asyncio.run(server.list_tools())
-    assert {t.name for t in tools} == {
-        "health",
-        "list_modules",
-        "get_module_summary",
-        "get_preferences",
-    }
+TOOLS = {"get_playbook", "health", "list_modules", "get_module_summary", "get_preferences"}
+
+
+def test_exposes_the_catalog():
+    assert {t.name for t in asyncio.run(server.list_tools())} == TOOLS
+
+
+def test_local_and_hosted_servers_offer_the_same_tools():
+    """Both servers register one catalog: a tool added to one cannot be missing from the other."""
+    local = {t.name: t.description for t in asyncio.run(server.list_tools())}
+    hosted = {t.name: t.description for t in asyncio.run(hosted_server.list_tools())}
+    assert local == hosted
+
+
+@pytest.mark.parametrize("srv", [server, hosted_server], ids=["local", "hosted"])
+def test_every_tool_is_read_only_and_says_so(srv):
+    tools = asyncio.run(srv.list_tools())
     assert all(t.annotations and t.annotations.read_only_hint for t in tools)
+
+
+def test_playbook_names_every_catalog_tool_and_only_those():
+    """A tool missing from the playbook, or a playbook tool that doesn't exist, fails."""
+    text = catalog.playbook()["playbook"]
+    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+|health)`", text))
+    tools = {t.name for t in asyncio.run(server.list_tools())}
+    assert tools - named == set(), "tools the playbook doesn't name"
+    # only tool-shaped names (verb_noun) are checked; other backticked words are not tools
+    verbs = ("get_", "list_", "create_", "update_", "delete_", "save_", "confirm_")
+    assert {n for n in named if n.startswith(verbs)} - tools == set(), "not in the catalog"
+    assert "health" in named
+
+
+@pytest.mark.parametrize("srv", [server, hosted_server], ids=["local", "hosted"])
+def test_get_playbook_returns_the_file_and_instructions_only_point_to_it(srv):
+    result = asyncio.run(srv.call_tool("get_playbook", {}))
+    assert isinstance(result, CallToolResult) and not result.is_error
+    content = result.content[0]
+    assert isinstance(content, TextContent)
+    out = json.loads(content.text)
+    assert out["version"] == 1 and out["playbook"].startswith("# Playbook")
+    assert "version:" not in out["playbook"]
+    assert srv.instructions == catalog.INSTRUCTIONS
+    assert srv.instructions.count(". ") == 1 and srv.instructions.endswith(".")
+    assert "get_playbook" in srv.instructions
 
 
 def test_health_comes_from_the_deployed_app():
