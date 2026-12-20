@@ -151,7 +151,7 @@ make lint                 # ruff + pyright
 make test                 # pytest; needs `make up` (DynamoDB Local), uses its own pytest-app-* tables
 ```
 
-`make lint` and `make test` cover the frontend too (ESLint, tsc, Vitest). CI (`.github/workflows/ci.yml`) runs the same on every PR, plus a frontend build and DynamoDB Local as a service container; a PR that only changes `docs/` or root-level Markdown (`README.md`, `CLAUDE.md`) skips it. `scripts/privacy-check.sh` runs on every PR, docs included, in its own workflow (`privacy.yml`).
+`make lint` and `make test` cover the frontend too (ESLint, tsc, Vitest). Full CI (`.github/workflows/ci.yml`) runs the same, plus a frontend build and DynamoDB Local as a service container, **only on `main` after a merge** (and on demand from the Actions tab), because free Actions minutes are limited; a push that only changes `docs/` or root-level Markdown skips it. Before a push the checks run locally: `make install-hooks` links `scripts/pre-push`, which runs lint and tests (needs `make up`) for code changes and only the privacy check for docs-only ones; skip it once with `git push --no-verify`. `scripts/privacy-check.sh` also runs on every PR, docs included, in its own workflow (`privacy.yml`), and a new push cancels that branch's older run.
 
 ## Local data layout (gitignored)
 

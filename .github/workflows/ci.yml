@@ -1,17 +1,16 @@
 name: CI
 
 on:
-  pull_request:
-    # Docs-only changes skip the build and tests; privacy.yml still checks them.
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
+  # Full CI runs after a merge to main and on demand (Actions tab, "Run workflow"), not on every PR:
+  # free minutes are limited, so before a push the checks run locally (scripts/pre-push, `make
+  # install-hooks`). privacy.yml still checks every PR, docs included.
   push:
     branches: [main]
-    # Docs-only changes skip the build and tests; privacy.yml still checks them.
+    # Docs-only changes skip the build and tests.
     paths-ignore:
       - 'docs/**'
       - '*.md'
+  workflow_dispatch:
 
 jobs:
   backend:
