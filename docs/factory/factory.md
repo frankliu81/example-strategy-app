@@ -4,9 +4,9 @@ How Claude works the backlog with less hand-holding: pick a ready task, build it
 
 > **Status:** rules and docs. There is no run script: the owner starts a run in chat with a task cap and an end time.
 
-## Chat or factory run: only who says push differs
+## Chat or factory run: only the bounds differ
 
-Every rule here applies to both. In a **chat**, Claude stages and waits for the owner to say push (CLAUDE.md). In a **factory run** (the owner asks for one, with a task cap and an end time), Claude commits, pushes and opens PRs on its own. Nothing else changes.
+Every rule here applies to both, including shipping: when a task is ready (tests pass, privacy check passes, no conflicts), Claude commits, pushes and opens the PR on its own, and asks first only on a conflict, failing tests or a stop condition. A **factory run** (the owner asks for one, with a task cap and an end time) also picks the next task from the backlog without prompting. Nothing else changes.
 
 ## The loop (one task)
 

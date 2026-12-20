@@ -175,7 +175,7 @@ Decisions start as **Proposed** and become **Accepted** once confirmed.
   | **Bounded runs of a single agent over a Markdown backlog, under usage caps** | No new cost; fits the spec-per-module workflow. **Chosen.** |
   | GitHub Issues or Jira as the backlog | Specs with AC checkboxes already are the backlog (TC-014). Not chosen. |
 
-- **Decision:** see [factory.md](../factory/factory.md): usage caps the owner enforces, runs of 15 to 30 minutes with a task cap, stop conditions, one review per task, up to 3 open PRs without conflicts, the factory commits, pushes and opens PRs but never merges or deploys, a design check-in every 3 merged code PRs, and an attempts log so bad ideas aren't retried. A chat follows the same rules; only who says push differs. Emulators before real AWS (TC-019).
+- **Decision:** see [factory.md](../factory/factory.md): usage caps the owner enforces, runs of 15 to 30 minutes with a task cap, stop conditions, one review per task, up to 3 open PRs without conflicts, the factory commits, pushes and opens PRs but never merges or deploys, a design check-in every 3 merged code PRs, and an attempts log so bad ideas aren't retried. A chat follows the same rules, pushing on its own once work is ready; only the bounds (task cap, end time, picking the next task) differ. Emulators before real AWS (TC-019).
 - **Consequences:** more PRs to review, so each starts with a Reviewer brief. Claude can't read usage, so the owner watches the meter and stops a run that climbs too fast. The guardrails grow from review comments.
 
 ## TC-019: Local AWS emulator
