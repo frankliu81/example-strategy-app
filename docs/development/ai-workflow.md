@@ -56,6 +56,24 @@ Module folder template: [docs/modules/_template/](../modules/_template/).
 
 Setup for each: [developer-setup.md](developer-setup.md). Both read `CLAUDE.md` and the module docs, so the rules are the same. Session history isn't shared between them; that's fine, because the repo holds the context.
 
+## Chat setup per feature
+
+Each feature (e.g. a module page) gets three places, named after the feature:
+
+| # | Where | Name | Model | For |
+|---|---|---|---|---|
+| 1 | **Claude Cowork** chat | `[Feature] design` | Opus 5.5 | Discussing and designing the feature, writing specs and decisions, reviewing PRs, writing prompts for Claude Code |
+| 2 | **OneNote** page | `[Feature] design` | – | Personal notes: interesting takeaways and Q&A worth remembering, plus the link to the Cowork chat |
+| 3 | **Claude Code** chat in VS Code | `[Feature]` | Sonnet 5.5 (Opus to plan hard parts) | Implementation: code, tests, running the app, AWS |
+
+**Why this split:**
+
+- **Persistence.** Cowork chats live on claude.ai and have a link, available on any device. Claude Code chats in VS Code are stored only on the laptop (`~/.claude/projects/`) and are lost with it. So the conversations worth coming back to, the design ones, happen in Cowork.
+- **The repo is still the source of truth.** Chats are context, not the record: specs, decisions and status go into `docs/` through PRs. A new chat in either tool picks up from `CLAUDE.md` and the module docs.
+- **OneNote is for recall, not decisions.** A quick place to find "what was that interesting point" and jump back to the right Cowork chat. Anything that changes how the app works belongs in the repo.
+- **Right model for the job.** Opus for design and specs, Sonnet for building (see Model choice below).
+- **Protect local-only work.** Because Claude Code chats are local: push branches often (a draft PR is a free off-laptop backup), and end an important implementation session by asking Claude Code to write decisions and "Status and next steps" into the module docs.
+
 ## Keeping Cowork and Claude Code in sync
 
 - **Two local clones, one per tool:** e.g. `~/src/[repo]` for Claude Code and `~/src/[repo]-cowork` for Cowork. Never point both tools at the same folder: one switching branches changes files under the other. (A git worktree doesn't work with Cowork's sandbox; a plain clone does.)
@@ -64,7 +82,7 @@ Setup for each: [developer-setup.md](developer-setup.md). Both read `CLAUDE.md` 
 - **Acceptance criteria are checkboxes:** `- [ ] AC6. …` means not built yet. New or changed criteria go in unchecked; the code PR that builds one ticks it (`- [x] AC6. … (#12)`). "Where did I leave off?" = the unchecked items. IDs never change or get reused.
 - **No version numbers in specs.** To see what changed since the last build, ask Claude for the spec history: `git log -p -- docs/modules/[module]/`.
 
-
+## Working with Claude Code
 
 - **Scope every task.** Name the module folder or files to work in (e.g. `@backend/app/modules/macro/`). Claude reads less, wanders less and uses far fewer tokens.
 - **Plan → approve → build in small steps.** Ask for a plan first, approve it, then let Claude implement a few files at a time and commit after each step; tests last. Same loop as above, just in the editor.
@@ -78,7 +96,7 @@ Setup for each: [developer-setup.md](developer-setup.md). Both read `CLAUDE.md` 
 - **Context running out?** Rather than a handoff file in one chat, make sure the module's `requirements/` and `decisions/` are up to date, then start a fresh session.
 - **Tests are the bottleneck, not code.** When Claude writes code faster than people can test it, invest in automated integration tests and scripted deployment checks rather than more manual testing.
 
-
+## Chats: one per module
 
 - **Start a chat per module** (e.g. "Macro"), and keep building that module's PRs in it while the chat stays focused.
 - **Start a fresh chat** when it gets long or the topic shifts: the next chat reads `CLAUDE.md` and the module folder (`requirements/`, `decisions/`, `plan.md`) and picks up where the last one stopped.
@@ -94,7 +112,6 @@ Setup for each: [developer-setup.md](developer-setup.md). Both read `CLAUDE.md` 
 ## Credentials for Claude (GitHub)
 
 Setup steps: [developer-setup.md](developer-setup.md).
-
 
 - A **fine-grained personal access token** limited to this one repository, saved as a single line in `.secrets/github-token` (gitignored, `chmod 600`).
 - Permissions: **Contents** read/write (push, merge) · **Pull requests** read/write · **Workflows** read/write (add CI files) · **Actions** and **Commit statuses** read-only (see CI results) · **Issues** read/write (optional) · Metadata read-only (automatic). Not Administration or secrets.
