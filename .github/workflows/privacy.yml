@@ -1,0 +1,14 @@
+name: Privacy
+
+# Runs on every PR, docs included (docs can leak too); ci.yml skips docs-only changes.
+on:
+  pull_request:
+
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: scripts/privacy-check.sh origin/${{ github.base_ref }}

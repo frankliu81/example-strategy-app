@@ -100,7 +100,7 @@ make lint                 # ruff + pyright
 make test                 # pytest; needs `make up` (DynamoDB Local), uses its own pytest-app-* tables
 ```
 
-`make lint` and `make test` cover the frontend too (ESLint, tsc, Vitest). CI (`.github/workflows/ci.yml`) runs the same on every PR, plus a frontend build, DynamoDB Local as a service container, and `scripts/privacy-check.sh`.
+`make lint` and `make test` cover the frontend too (ESLint, tsc, Vitest). CI (`.github/workflows/ci.yml`) runs the same on every PR, plus a frontend build and DynamoDB Local as a service container; a PR that only changes `docs/` or root-level Markdown (`README.md`, `CLAUDE.md`) skips it. `scripts/privacy-check.sh` runs on every PR, docs included, in its own workflow (`privacy.yml`).
 
 ## Local data layout (gitignored)
 
