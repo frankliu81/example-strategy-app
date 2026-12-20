@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     # From the deployed auth stack (make infra-deploy writes them to .env.<env>).
     cognito_issuer: str | None = None
     cognito_client_id: str | None = None
+    # The hosted sign-in domain (the local MCP server signs in here) and the deployed site
+    # (its /api reaches the API; the MCP server calls it).
+    cognito_domain: str | None = None
+    web_url: str | None = None
     # Set on AWS: CloudFront sends it on every API request, so the Lambda's own URL is useless
     # on its own. Unset locally.
     origin_secret: str | None = None

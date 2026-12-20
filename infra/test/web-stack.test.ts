@@ -54,7 +54,8 @@ test('site bucket is private and served only through CloudFront (OAC), HTTPS', (
 test('prod auth stack accepts the CloudFront callback and writes config.json for the shell', () => {
   const { auth } = synth();
   const client = Object.values(auth.findResources('AWS::Cognito::UserPoolClient'))[0] as { Properties: { CallbackURLs: unknown[] } };
-  assert.equal(client.Properties.CallbackURLs.length, 1); // the CloudFront address only
+  assert.equal(client.Properties.CallbackURLs.length, 2); // the CloudFront address and the local MCP loopback
   assert.match(JSON.stringify(client.Properties.CallbackURLs[0]), /auth\/callback/);
+  assert.equal(client.Properties.CallbackURLs[1], 'http://localhost:8765/callback');
   assert.equal(Object.keys(auth.findResources('Custom::CDKBucketDeployment')).length, 1);
 });

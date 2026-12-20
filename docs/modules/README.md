@@ -18,3 +18,4 @@ Requirement (and decision) updates ship in the same PR as the code.
 | Module | Status | Requirements |
 |---|---|---|
 | App shell (walking skeleton) | Done | [app-shell/requirements.md](app-shell/requirements/app-shell.md) · [plan](app-shell/plan.md) |
+| MCP server | In progress | [mcp-server/requirements](mcp-server/requirements/mcp-server.md) · [decisions](mcp-server/decisions/mcp-server.md) |

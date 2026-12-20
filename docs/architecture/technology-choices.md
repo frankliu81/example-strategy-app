@@ -16,7 +16,7 @@ Decisions start as **Proposed** and become **Accepted** once confirmed.
 | TC-004 | Frontend, charts, infra | **TypeScript**: React + Vite, **MUI**, **Apache ECharts**, CDK | Accepted |
 | TC-005 | Authentication | **Cognito** with Google from day one (Facebook dropped for now) | Accepted |
 | TC-006 | API docs and client | FastAPI OpenAPI → Swagger UI; generated TS client | Proposed |
-| TC-007 | MCP server | Python MCP SDK over the same service layer | Proposed |
+| TC-007 | MCP server | Python MCP SDK over the same service layer; local server signs in to the deployed app | Accepted |
 | TC-008 | Scheduling | launchd on the Mac → EventBridge Scheduler + Lambda | Proposed |
 | TC-009 | AI integration | Claude via MCP first; per-use API calls only where needed | Open |
 | TC-010 | Hosting account | Local first; your own AWS account in the always-free tier with budget alerts | Accepted |
@@ -83,8 +83,9 @@ Decisions start as **Proposed** and become **Accepted** once confirmed.
 
 ## TC-007: MCP server
 
-- **Status:** Proposed
-- **Decision:** Python MCP server exposing the app's reads (and later writes), calling the same service layer as the API. Local over stdio first; public modules only until the client can carry a user login.
+- **Status:** Accepted
+- **Decision:** Python MCP server exposing the app's reads (and later writes), calling the same service layer as the API. Local over stdio first.
+- **Update (2026-12-18, the local server):** private data never goes straight to the database from the local server. It signs in to the deployed app (browser login with the same Cognito pool and Google as the web app: authorization code with PKCE on a localhost redirect, reusing the web client; tokens in a private file outside the repo, `make mcp-login ENV=[env]`) and calls the app's `/api` with the user's tokens, so per-user separation applies as for the web. Every tool is defined once in a shared catalog (`app/mcp/catalog.py`) and a `Backend` answers where its data comes from, so the local and a hosted server offer the same tools. Read-only tools carry `readOnlyHint`. A hosted server reuses the sign-in design with its own client.
 - **Later option:** serve it remotely (Streamable HTTP, HTTPS, Cognito OAuth) so chat apps can use it with the user's login.
 
 ## TC-008: Scheduling

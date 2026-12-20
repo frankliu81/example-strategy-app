@@ -9,7 +9,7 @@ APP_ID ?= $(or $(shell grep -s '^APP_ID=' .env.$(ENV) | cut -d= -f2),example-str
 # Hosted modules read the real API (on Lambda). DEPLOY_MOCK=true deploys sample data instead.
 DEPLOY_MOCK ?= false
 
-.PHONY: help setup up down logs dev test lint fmt infra-synth infra-bootstrap infra-deploy deploy
+.PHONY: help setup up down logs dev test lint fmt api-client mcp mcp-login mcp-logout infra-synth infra-bootstrap infra-deploy deploy
 
 help:  ## List commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -49,8 +49,17 @@ api-client:  ## Regenerate the frontend API types from the backend's OpenAPI spe
 	cd backend && APP_ID=example-strategy-app uv run --quiet python -m app.openapi > ../frontend/packages/api-client/openapi.json
 	cd frontend && pnpm -s --filter @app/api-client generate
 
-mcp:  ## Run the MCP server over stdio (for Claude Desktop / Code; see backend.md)
+mcp:  ## Run the MCP server over stdio: make mcp ENV=dev|prod (always explicit; Claude Desktop can't answer a prompt)
+	@test "$(origin ENV)" = "command line" -a "$(ENV)" != "" || { echo "Usage: make mcp ENV=dev|prod" >&2; exit 1; }
 	@cd backend && APP_ENV=$(ENV) uv run --quiet python -m app.mcp.server
+
+mcp-login:  ## Sign the local MCP server in to the deployed app (browser, Google): make mcp-login ENV=dev|prod
+	@test "$(origin ENV)" = "command line" -a "$(ENV)" != "" || { echo "Usage: make mcp-login ENV=dev|prod" >&2; exit 1; }
+	@cd backend && APP_ENV=$(ENV) uv run --quiet python -m app.mcp.signin login
+
+mcp-logout:  ## Remove the local MCP server's saved sign-in: make mcp-logout ENV=dev|prod
+	@test "$(origin ENV)" = "command line" -a "$(ENV)" != "" || { echo "Usage: make mcp-logout ENV=dev|prod" >&2; exit 1; }
+	@cd backend && APP_ENV=$(ENV) uv run --quiet python -m app.mcp.signin logout
 
 infra-synth:  ## Synthesize the CDK stacks (no AWS access needed)
 	cd infra && APP_ENV=$(ENV) pnpm -s cdk synth -q
