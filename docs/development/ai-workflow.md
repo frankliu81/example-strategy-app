@@ -13,7 +13,7 @@ The people shipping whole products without hand-coding mostly follow the same pa
 3. **Plan before code** for anything non-trivial: Claude writes a short plan (files, data model, API, tests) and I approve it before implementation.
 4. **Conventions are written down, short, and shown by example.** One "golden path" feature becomes the reference implementation that later features copy.
 5. **Small vertical slices.** One feature slice per PR (API + UI + tests + docs), reviewable in minutes.
-6. **Machines check first:** lint, type checks and tests run in CI on every PR before any human or AI review.
+6. **Machines check first:** lint, type checks and tests run in the author's local pre-push gate before any human or AI review; full CI runs on `main` after the merge.
 7. **Docs change with code.** A PR that changes behaviour updates the feature's requirements and any affected architecture doc.
 8. **Decisions are recorded** as `TC-NNN` entries, so future sessions don't re-litigate them.
 
@@ -43,7 +43,7 @@ Module folder template: [docs/modules/_template/](../modules/_template/).
 4. **Issue (optional).** Only for requests from others, bugs or follow-ups.
 5. **Build.** Claude syncs `main` and cleans up merged branches, then creates a branch `<type>/<short-name>` (e.g. `feat/macro-calendar`), implements following the conventions, writes tests from the acceptance criteria, and runs lint/types/tests locally.
 6. **PR.** Claude runs `scripts/privacy-check.sh`, pushes, opens a PR and **gives the owner the link** using the template: always Why · What changed; the other sections only when there is something to call out.
-7. **CI.** GitHub Actions runs lint, type checks and tests.
+7. **CI.** GitHub Actions runs lint, type checks and tests on `main` after a merge (and on demand); PRs get the privacy check only.
 8. **Review.** Claude reviews against `code-review.md` and posts findings; I review.
 9. **Merge.** I merge (for now). Claude doesn't watch in the background (its notifications interrupt the owner while typing); it checks for merged PRs at the start of its next reply, or at the next session start, and cleans up the branch then (CLAUDE.md, Hard rules). The PR has ticked the acceptance criteria it built.
 
