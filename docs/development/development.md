@@ -59,7 +59,58 @@ pnpm dev                  # same, from the repo root
 - Open http://localhost:5173: side menu from `frontend/shell/public/modules.manifest.json`; a module without a `url` shows "not built yet".
 - Add `?mock` to any URL to read each module's `mocks/*.json` instead of the API.
 - One module on its own: `cd frontend/modules/macro && pnpm dev` (API) or `pnpm dev:mock` (mocks), on its own port.
-- Claude can read the app through the MCP server (`make mcp`; setup in [backend.md](backend.md#mcp-server)).
+- Claude can read the app through the MCP server: see [Connect Claude (MCP)](#connect-claude-mcp) below.
+
+## Connect Claude (MCP)
+
+The local MCP server lets Claude read the app and, once you sign in, your own data ([backend.md](backend.md#mcp-server) has the design). It talks to a **deployed** app, so deploy first (`make deploy ENV=dev`, which writes `WEB_URL` and the sign-in settings to `.env.dev`). `ENV` is always explicit: `dev` or `prod`.
+
+1. **Deploy the auth stack once** so the sign-in callback exists: `make infra-deploy ENV=dev` (and `prod`).
+2. **Sign in once per environment:** `make mcp-login ENV=dev`. The browser opens Google; when it says "Signed in", the token is saved to `~/.config/[APP_ID]/mcp-dev.json` (readable only by you, outside the repo). It renews itself; after about 30 days unused, run the command again. `make mcp-logout ENV=dev` removes it.
+3. **Add the server to Claude:**
+   - **Claude Code, inside this repo:** nothing to add. The repo's `.mcp.json` registers `app-dev`. Claude Code starts it whenever you open it in this repo (the file belongs to the project), after you approve it the first time; `/mcp` lists the tools. Approving only starts the server; it does not sign in, so do step 2 first, otherwise `get_preferences` answers "Not signed in: run `make mcp-login ENV=dev`".
+   - **Claude Desktop:** open Settings, search for "MCP" (it sits under Developer or "Local MCP servers" depending on the version), choose **Edit config**, and add this under `mcpServers`, with `[path to this repo]` being the folder you cloned:
+
+     ```json
+     "app-dev": {
+       "command": "make",
+       "args": ["-s", "-C", "[path to this repo]", "mcp", "ENV=dev"],
+       "env": { "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" }
+     }
+     ```
+
+     The `env` line matters: Claude Desktop starts with a short `PATH`, and `make` needs to find `uv` (`which uv` shows where it is; use that folder). Restart Claude Desktop. Add a second entry named `app-prod` with `"ENV=prod"` for prod.
+4. **Try it:** ask "list the app's modules", then "what are my preferences?".
+
+**What runs where, in short**
+
+An **MCP server** is a program that offers tools (here `get_module_summary`) to Claude, which is the MCP client. The same program can run in two places, and what changes is how Claude reaches it:
+
+- **Local:** the program runs on your machine. Claude starts it itself, from the command in its config, and talks to it through the program's standard input and output. There is no address.
+- **Hosted:** the program runs in AWS. Claude does not start it; it is already running. You paste its **URL** into Claude's connectors, and Claude reaches it over the internet. The URL is only the *address* of the program, like a phone number is the address of a person.
+
+Either way the MCP server then gets data from the app. The local one does it by calling the app's API as you. `ENV=dev` or `ENV=prod` picks which deployed app the local server calls.
+
+**Think of a TV remote.** You, pressing the buttons, are Claude. The **remote** is the MCP server, the program that offers the buttons. The **TV** is the app and its data in AWS. A local server is a remote lying on your couch; a hosted server is a remote kept in the cloud that you reach by its URL. The remote holds no picture of its own: each press is sent to the TV. The dev and prod entries run the same code, from whatever branch the repo folder has checked out; only `ENV` differs, which picks the app's address, the login pool and the token file.
+
+**What rebuilds the local MCP server when code changes? Nothing.** There is no build step: `make mcp` runs the Python source directly with [uv](https://docs.astral.sh/uv/) (a fast Python runner that installs the dependencies listed in `backend/` on first use). The program reads the code once, when it starts, and keeps that version until it stops. After editing anything under `backend/app/` that the server uses, restart it: reconnect it in Claude Code's `/mcp`, or quit and reopen Claude Desktop. Deploying (`make deploy`) never changes the local server; it only updates the app in AWS that the server calls, so a change to both needs both: deploy, then restart the server.
+
+Three pieces, then: **the app** (web and API in AWS, as dev and prod), **the local MCP server** (a program on your machine), and **your login for it** (`make mcp-login`, a token file in your home folder).
+
+| Question | Claude Desktop | Claude Code |
+|---|---|---|
+| Which servers start? | **Every** entry in `claude_desktop_config.json`: dev and prod both run, side by side, each with the same tool names. Keep the prod entry out of the file until you want it, so there is nothing to mix up | **Every** entry in the repo's `.mcp.json` that you approved (today only `app-dev`). `/mcp` shows each server and lets you enable or disable it |
+| When does it start? | When the app opens. After editing the config, quit and reopen | When a session starts in a folder that has `.mcp.json` (this repo) |
+| I changed `.mcp.json` or approved a server in a running session. How do I get it? | n/a | Open `/mcp` and reconnect or enable the server there (it has no form for adding one; new ones come from the file or from `claude mcp add` in a terminal). If it still isn't listed, resume the same conversation in a new process (`claude --continue`): the history stays, and the servers are read again |
+| Where do I run `make mcp-login ENV=dev`? | In any normal terminal, in this repo. Not inside Claude | The same |
+| Does one login cover both? | Yes: one token file per environment, shared by both apps. Dev and prod are separate logins | Same file |
+| What if I forgot to log in? | The tool fails with "Not signed in: run `make mcp-login ENV=dev`" and Claude tells you the command. Nothing fails silently, and no browser pops up | Same |
+
+Running `make mcp ENV=dev` by hand starts the same server, but a server like this talks over its standard input and output, so nothing can connect to it afterwards. It is only a quick check that it starts without an error (for example `uv` not found, or a missing `ENV`). To try the tools interactively, use the MCP Inspector (`npx @modelcontextprotocol/inspector make -s mcp ENV=dev`), which starts the server itself and gives you a page to call the tools; the tests in `tests/test_mcp*.py` call the tools in code.
+
+For prod, add `"app-prod": { "command": "make", "args": ["-s", "mcp", "ENV=prod"] }` next to `app-dev` in `.mcp.json` (or just in your own Claude Code scope), and the same entry with `ENV=prod` to Claude Desktop's config.
+
+If something fails: "Not signed in" means run `make mcp-login ENV=[env]`; "port 8765 is busy" means close whatever holds it and retry; `make mcp` with no `ENV` prints a usage line on purpose.
 
 ## Infrastructure (AWS CDK)
 

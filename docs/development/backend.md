@@ -57,16 +57,10 @@ Backtests use only what was known at decision time: rows with `created_at` ≤ t
 
 ## MCP server
 
-`app/mcp/server.py` lets Claude read the app through the same services as the API (TC-007). Tools: `health`, `list_modules`, `get_module_summary(module)`. It runs locally over stdio and serves **public modules only**: a module whose router requires login is listed but refused, because a local MCP client has no user login. A new module shows up automatically (it reads `app/modules/MODULES`).
+The MCP servers share one tool catalog, `app/mcp/catalog.py` (TC-007, [mcp-server.md](../modules/mcp-server/requirements/mcp-server.md#one-tool-catalog)): `health`, `list_modules`, `get_module_summary(module)` (public modules only: a module whose router requires login is listed but refused) and `get_preferences` (the signed-in caller's own). Each tool is defined once; where its data comes from is a `Backend`. The local server (`app/mcp/server.py`, stdio) calls the **deployed app's API as the signed-in user** (`app/mcp/app_api.py`), never the database. A new module shows up automatically (it reads `app/modules/MODULES`); a new tool is one function in the catalog plus one method on each backend.
 
-- **Run:** `make mcp` (needs `make up` for DynamoDB Local).
-- **Claude Code:** the repo's `.mcp.json` registers it as `app`; approve it when Claude Code asks, then `/mcp` lists the tools.
-- **Claude Desktop:** Settings → Developer → Edit Config, add under `mcpServers`:
-
-  ```json
-  "app": { "command": "make", "args": ["-s", "-C", "/path/to/repo", "mcp"] }
-  ```
-
-  then restart Claude Desktop and ask e.g. "What does the Macro module say?".
-- Tool errors use `ToolError` (Claude sees the message). Tests call the tools in-process (`tests/test_mcp.py`).
-
+- **Run:** `make mcp ENV=dev|prod`. `ENV` is always explicit (without it the command stops with a usage line: Claude Desktop can't answer a prompt). It needs `WEB_URL` in `.env.[env]` (written by the deploy).
+- **Sign in once per environment:** `make mcp-login ENV=prod` opens the browser (Google), then saves the token to `~/.config/[APP_ID]/mcp-[env].json` (readable only by you, outside the repo). It renews itself quietly; after about 30 days of not being used it asks you to run the command again. `make mcp-logout ENV=[env]` removes it. The Cognito web client allows `http://localhost:8765/callback` (deploy the auth stack once, `make infra-deploy ENV=[env]`).
+- **Claude Code:** the repo's `.mcp.json` registers `app-dev`; Claude Code starts it when you open it in this repo (approve it the first time), then `/mcp` lists the tools.
+- **Claude Desktop:** see [development.md](development.md#connect-claude-mcp) for the steps.
+- Tool errors use `ToolError` (Claude sees the message). Tests call the tools in-process (`tests/test_mcp.py`); the sign-in and the API calls are tested without a browser or network (`tests/test_mcp_signin.py`).

@@ -19,6 +19,13 @@ test('names derive from APP_ID and APP_ENV', () => {
   t.hasResourceProperties('AWS::Cognito::UserPoolClient', { ClientName: 'test-app-dev-web', GenerateSecret: false });
 });
 
+test('the web client also allows the local MCP server\'s loopback callback', () => {
+  synth().hasResourceProperties('AWS::Cognito::UserPoolClient', {
+    CallbackURLs: Match.arrayWith(['http://localhost:5173/auth/callback', 'http://localhost:8765/callback']),
+    ExplicitAuthFlows: Match.absent(),
+  });
+});
+
 test('Google secret is a NoEcho parameter, never in the template', () => {
   const t = synth('fake-client-id.apps.googleusercontent.com');
   t.hasParameter('GoogleClientSecret', { NoEcho: true });

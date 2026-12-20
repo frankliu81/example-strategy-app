@@ -72,7 +72,8 @@ export class AuthStack extends Stack {
       oAuth: {
         flows: { authorizationCodeGrant: true },
         scopes: [cognito.OAuthScope.OPENID, cognito.OAuthScope.EMAIL, cognito.OAuthScope.PROFILE],
-        callbackUrls: appUrls.map((u) => `${u}/auth/callback`),
+        // The web app's own callbacks, plus the local MCP server's loopback sign-in (8765, mcp/signin.py).
+        callbackUrls: [...appUrls.map((u) => `${u}/auth/callback`), 'http://localhost:8765/callback'],
         logoutUrls: appUrls.map((u) => `${u}/`),
       },
       supportedIdentityProviders: providers,

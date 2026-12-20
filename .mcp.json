@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "app": {
+    "app-dev": {
       "command": "make",
-      "args": ["-s", "mcp"]
+      "args": ["-s", "mcp", "ENV=dev"]
     }
   }
 }
