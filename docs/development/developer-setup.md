@@ -133,6 +133,23 @@ Claude runs, without printing the token:
 - *"Not found" or "no access" from GitHub:* the token may still be **pending organization approval** (see step 2), or it doesn't include this repo, or Contents isn't set to Read and write.
 - *Claude says it can't run commands on your computer:* there's no shell; see the next section.
 
+## 6. How Claude uses it each session
+
+> **For Claude:** a new Cowork chat has no GitHub login of its own. Use the token as below in every session; don't ask the owner to run git commands instead.
+
+- **Fetch and push:** an auth header on the one command, so the remote, git config and logs never hold the token. Fetching this way updates `origin/*` as a normal fetch would:
+
+  ```bash
+  AUTH="Authorization: Basic $(printf 'x-access-token:%s' "$(cat .secrets/github-token)" | base64 | tr -d '\n')"
+  git -c http.extraHeader="$AUTH" fetch --prune https://github.com/[owner]/[repo].git '+refs/heads/*:refs/remotes/origin/*'
+  git -c http.extraHeader="$AUTH" push https://github.com/[owner]/[repo].git [branch]
+  ```
+
+- **Pull requests and the merged check:** `curl` with `-H "Authorization: Bearer $(cat .secrets/github-token)"` against `https://api.github.com/repos/[owner]/[repo]/pulls` (`?state=closed`, merged ones have `merged_at`; a POST opens a PR).
+- **Never print the token** or put it in a remote URL, a file or a commit.
+- **Lock files:** in a folder connected to Cowork, deleting files is off until you allow it, and git deletes its own lock files. So a `fetch`, `pull`, `commit` or `checkout` can fail with "File exists" or leave a `.lock` file under `.git`, and every later git command fails. Claude asks you once for delete permission on the repo folder (a prompt in the app), removes only the stale `.lock` files, and retries. If you'd rather not allow it, Claude reads through the API instead and leaves git alone.
+- **A safety check may stop the first use:** Cowork's auto mode can refuse the first command in a new chat that reads the token. Claude tells you; say in the chat that it may use the token, and it carries on.
+
 ## No shell on your computer? Use GitHub through your Claude account
 
 Cowork runs git with the token only when it has a shell on your computer (a small local virtual machine). If it doesn't, for example on a PC where virtualization is off or blocked, it can only read and write your files, and the token is no use to it.
