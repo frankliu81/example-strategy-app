@@ -26,6 +26,8 @@ example-strategy-app: a starter for AI-assisted web apps (React shell with modul
 ## Session start checks
 
 - Clean up merged branches (see Hard rules).
+- **GitHub from Claude Cowork:** the sandbox has no SSH keys and no `gh`. Use HTTPS with the token in `.secrets/github-token`, never printed: an auth header on the one `git fetch` or `push`, and `curl` against `api.github.com` for pull requests and the merged check ([developer-setup.md](docs/development/developer-setup.md#6-how-claude-uses-it-each-session)). Don't ask the owner to run git instead.
+- **Git lock files in Cowork:** deleting is off in a connected folder until the owner allows it, and git deletes its own `.lock` files. If a git command fails with "File exists" or leaves a `.lock` under `.git`, ask the owner once for delete permission on the repo folder, remove only the stale lock, and retry.
 
 ## Coding philosophy (short version; full: development.md)
 
@@ -34,7 +36,7 @@ Handle the main case and iterate. Small diffs. No over-engineering or speculativ
 ## Hard rules
 
 - **Never commit** `context/`, `data/`, `.env*`, `.secrets/`, account numbers, real personal or financial data, tokens, people's names, or company/product names. **Run `scripts/privacy-check.sh` before every push**; never push if it fails.
-- After a PR merges: `git fetch --prune`, switch to `main`, pull, delete the merged local branch. **No background merge watchers:** their notifications start work on screen while the owner is typing. Instead, at the start of each reply, if a PR you opened may have merged, check once (`gh pr list --state merged --author @me --limit 5`) and run the cleanup above quietly before answering. Never poll with repeated model turns or `/loop`.
+- After a PR merges: `git fetch --prune`, switch to `main`, pull, delete the merged local branch. **No background merge watchers:** their notifications start work on screen while the owner is typing. Instead, at the start of each reply, if a PR you opened may have merged, check once (`gh pr list --state merged --author @me --limit 5` in Claude Code; the same check through the GitHub API in Cowork, below) and run the cleanup above quietly before answering. Never poll with repeated model turns or `/loop`.
 - Never hard-code resource names; derive them from `APP_ID` and `APP_ENV` (`<APP_ID>-<env>-…`, every resource suffixed `-dev` or `-prod`; see TC-017).
 - Hostnames, account ids and other deployment details live in `.env.prod` / `.env.dev` (gitignored); `.env.example` documents the keys with placeholders.
 - No paid services or recurring costs without an accepted technology-choice record.
