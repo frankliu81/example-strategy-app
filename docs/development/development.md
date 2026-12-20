@@ -153,6 +153,8 @@ make test                 # pytest; needs `make up` (DynamoDB Local), uses its o
 
 `make lint` and `make test` cover the frontend too (ESLint, tsc, Vitest). Full CI (`.github/workflows/ci.yml`) runs the same, plus a frontend build and DynamoDB Local as a service container, **only on `main` after a merge** (and on demand from the Actions tab), because free Actions minutes are limited; a push that only changes `docs/` or root-level Markdown skips it. Before a push the checks run locally: `make install-hooks` links `scripts/pre-push`, which runs lint and tests (needs `make up`) for code changes and only the privacy check for docs-only ones; skip it once with `git push --no-verify`. `scripts/privacy-check.sh` also runs on every PR, docs included, in its own workflow (`privacy.yml`), and a new push cancels that branch's older run.
 
+> **Production use:** running full CI only on `main` is a choice to keep this example lean and inside the free tier (G4). If you adopt this starter for a production app, run full CI on every PR (and require it in branch protection): put `pull_request:` back under `on:` in `ci.yml`, with `paths-ignore` for docs if you like, and consider `concurrency` with `cancel-in-progress` to save minutes.
+
 ## Local data layout (gitignored)
 
 | Path | Contents |
