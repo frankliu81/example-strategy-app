@@ -1,8 +1,13 @@
 name: Privacy
 
-# Runs on every PR, docs included (docs can leak too); ci.yml skips docs-only changes.
+# Runs on every PR, docs included (docs can leak too); ci.yml runs on main only.
 on:
   pull_request:
+
+# A new push to a PR branch cancels that branch's older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   privacy:

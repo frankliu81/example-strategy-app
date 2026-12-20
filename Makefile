@@ -9,7 +9,7 @@ APP_ID ?= $(or $(shell grep -s '^APP_ID=' .env.$(ENV) | cut -d= -f2),example-str
 # Hosted modules read the real API (on Lambda). DEPLOY_MOCK=true deploys sample data instead.
 DEPLOY_MOCK ?= false
 
-.PHONY: help setup up down logs dev test lint fmt api-client mcp mcp-login mcp-logout infra-synth infra-bootstrap infra-deploy deploy
+.PHONY: help setup up down logs dev test lint install-hooks fmt api-client mcp mcp-login mcp-logout infra-synth infra-bootstrap infra-deploy deploy
 
 help:  ## List commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ test:  ## Run backend tests (needs `make up` for DynamoDB Local) and frontend te
 	cd backend && uv run pytest
 	cd frontend && pnpm test
 	cd infra && pnpm test
+
+install-hooks:  ## Run lint, tests and the privacy check before every git push (CI only runs on main)
+	ln -sf ../../scripts/pre-push .git/hooks/pre-push
 
 lint:  ## Lint, format check and type check
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run pyright

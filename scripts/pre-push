@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Local gate before a push (CI runs only on main to save free minutes). Install: make install-hooks.
+# Docs-only pushes run just the privacy check; anything else also runs lint and tests
+# (tests need DynamoDB Local: make up). Skip once with: git push --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+changed=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
+if echo "$changed" | grep -qvE '^(docs/|[^/]+\.md$)' && [[ -n "$changed" ]]; then
+  make lint
+  make test
+fi
+scripts/privacy-check.sh
