@@ -22,6 +22,7 @@ example-strategy-app: a starter for AI-assisted web apps (React shell with modul
 
 - Running a long or autonomous task, or the owner says "factory": [factory.md](docs/factory/factory.md) (loop, usage limits, stop conditions), [backlog.md](docs/factory/backlog.md) (only `ready` tasks).
 - Before starting any task in an area: [attempts.md](docs/factory/attempts.md) (don't retry what failed); append to it after.
+- Fixing a bug the owner reports: [bugfix.md](docs/factory/bugfix.md) (evidence, red test, smallest fix, prove it where it broke).
 - Designing or changing behaviour: [invariants.md](docs/factory/invariants.md). Writing tests: [test-guardrails.md](docs/factory/test-guardrails.md).
 - Changing existing code: trace the call stack end to end and read the surrounding code; fix the cause in the right layer, don't patch the symptom.
 
