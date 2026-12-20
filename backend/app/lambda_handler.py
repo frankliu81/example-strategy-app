@@ -14,7 +14,12 @@ def _load_ssm_settings() -> None:
     prefix = os.environ.get("SSM_PREFIX")  # e.g. /[APP_ID]/prod/
     if not prefix:
         return
-    names = {"COGNITO_ISSUER": "cognito-issuer", "COGNITO_CLIENT_ID": "cognito-client-id"}
+    names = {
+        "COGNITO_ISSUER": "cognito-issuer",
+        "COGNITO_CLIENT_ID": "cognito-client-id",
+        "COGNITO_MCP_CLIENT_ID": "cognito-mcp-client-id",  # the hosted MCP endpoint's client
+        "WEB_URL": "web-url",  # the site's address: the MCP endpoint's resource identifier
+    }
     ssm = boto3.client("ssm")
     found = ssm.get_parameters(Names=[prefix + n for n in names.values()])["Parameters"]
     values = {p["Name"].removeprefix(prefix): p["Value"] for p in found}

@@ -18,6 +18,8 @@ values = {
     "COGNITO_CLIENT_ID": auth["UserPoolClientId"],
     "COGNITO_DOMAIN": auth["CognitoDomain"],
 }
+if "McpClientId" in auth:  # the hosted MCP server's client (its secret is never written here)
+    values["COGNITO_MCP_CLIENT_ID"] = auth["McpClientId"]
 
 web = next((v for k, v in outputs.items() if k.endswith(f"-{env}-web")), None)
 if web:

@@ -45,6 +45,31 @@ def verify_access_token(token: str, issuer: str, client_id: str) -> User:
     return User(id=claims["sub"])
 
 
+def verify_mcp_token(token: str, issuer: str, mcp_client_id: str, resource: str | None) -> User:
+    """A Cognito access token issued to the hosted MCP client (and to no other client).
+
+    The web client's tokens are refused here and this client's tokens are refused by
+    `verify_access_token`, so neither can be used on the other's door. A token that names an
+    audience (RFC 8707 `resource`) must name this endpoint.
+    """
+    claims = jwt.decode(
+        token,
+        signing_key(token, issuer),
+        algorithms=["RS256"],
+        issuer=issuer,
+        options={"require": ["exp", "iss", "sub", "token_use", "client_id"], "verify_aud": False},
+    )
+    if claims["token_use"] != "access" or claims["client_id"] != mcp_client_id:
+        raise jwt.InvalidTokenError("not an access token for the MCP client")
+    if "openid" not in str(claims.get("scope", "")).split():
+        raise jwt.InvalidTokenError("the token has no openid scope")
+    aud = claims.get("aud")
+    audiences = [aud] if isinstance(aud, str) else list(aud or [])
+    if audiences and resource is not None and resource not in audiences:
+        raise jwt.InvalidTokenError("the token is for another resource")
+    return User(id=claims["sub"])
+
+
 def current_user(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> User:

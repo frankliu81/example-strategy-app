@@ -15,6 +15,8 @@ ISSUER = "https://cognito-idp.us-west-2.amazonaws.com/us-west-2_pytest"
 CLIENT_ID = "pytest-client"
 os.environ["COGNITO_ISSUER"] = ISSUER
 os.environ["COGNITO_CLIENT_ID"] = CLIENT_ID
+MCP_CLIENT_ID = "pytest-mcp-client"  # the hosted MCP endpoint's own client
+os.environ["COGNITO_MCP_CLIENT_ID"] = MCP_CLIENT_ID
 
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 

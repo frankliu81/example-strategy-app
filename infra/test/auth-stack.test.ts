@@ -39,3 +39,40 @@ test('Google secret is a NoEcho parameter, never in the template', () => {
 test('no Google client id: no identity provider yet', () => {
   assert.equal(Object.keys(synth().findResources('AWS::Cognito::UserPoolIdentityProvider')).length, 0);
 });
+
+test('hosted MCP client: own client with a secret, code grant, openid+email only, dev loopback callback', () => {
+  const t = synth();
+  t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+    ClientName: 'test-app-dev-mcp',
+    GenerateSecret: true,
+    AllowedOAuthFlows: ['code'],
+    AllowedOAuthScopes: ['openid', 'email'], // never aws.cognito.signin.user.admin
+    CallbackURLs: ['http://localhost:8766/callback'],
+    ExplicitAuthFlows: Match.absent(),
+  });
+  // The web client stays public (no secret) and does not take the MCP callback.
+  t.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+    ClientName: 'test-app-dev-web',
+    GenerateSecret: false,
+    CallbackURLs: Match.not(Match.arrayWith(['http://localhost:8766/callback'])),
+  });
+});
+
+test('prod has no hosted MCP client until the connector\'s redirect URI is known, then only that URI', () => {
+  const synthProd = (mcpCallbackUrls?: string[]) => {
+    const stack = new AuthStack(new App(), 'test-app-prod-auth', {
+      appId: 'test-app', appEnv: 'prod', appUrls: ['https://example.cloudfront.net'], mcpCallbackUrls,
+    });
+    return Template.fromStack(stack);
+  };
+  assert.equal(
+    Object.values(synthProd().findResources('AWS::Cognito::UserPoolClient')).filter((r) =>
+      String(r.Properties.ClientName).endsWith('-mcp'),
+    ).length,
+    0,
+  );
+  synthProd(['https://oauth-redirect.example.test/r/abc']).hasResourceProperties('AWS::Cognito::UserPoolClient', {
+    ClientName: 'test-app-prod-mcp',
+    CallbackURLs: ['https://oauth-redirect.example.test/r/abc'],
+  });
+});

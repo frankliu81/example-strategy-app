@@ -59,3 +59,25 @@ test('prod auth stack accepts the CloudFront callback and writes config.json for
   assert.equal(client.Properties.CallbackURLs[1], 'http://localhost:8765/callback');
   assert.equal(Object.keys(auth.findResources('Custom::CDKBucketDeployment')).length, 1);
 });
+
+test('hosted MCP: the MCP URL is a registered resource server and the API gets the settings it needs', () => {
+  const { auth } = synth();
+  auth.hasResourceProperties('AWS::Cognito::UserPoolResourceServer', {
+    Identifier: Match.anyValue(),
+    Scopes: [{ ScopeName: 'tools', ScopeDescription: "Call the app's tools" }],
+  });
+  auth.hasResourceProperties('AWS::SSM::Parameter', { Name: '/test-app/prod/web-url' });
+  // No MCP client in prod until the connector's redirect URI is known, so no client id parameter either.
+  assert.equal(
+    Object.values(auth.findResources('AWS::SSM::Parameter')).filter((r) => r.Properties.Name.endsWith('cognito-mcp-client-id')).length,
+    0,
+  );
+});
+
+test('one deployment carries config.json and the two OAuth discovery documents', () => {
+  const { auth } = synth();
+  const deployment = Object.values(auth.findResources('Custom::CDKBucketDeployment'))[0] as {
+    Properties: { SourceObjectKeys: unknown[] };
+  };
+  assert.equal(deployment.Properties.SourceObjectKeys.length, 3);
+});

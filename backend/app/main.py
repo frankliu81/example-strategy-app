@@ -6,10 +6,12 @@ from contextlib import asynccontextmanager
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import FastAPI, Request, Response
+from starlette.routing import Route
 
 from app import health, me
 from app.core import dynamodb
 from app.core.config import get_settings
+from app.mcp import http as mcp_http
 from app.modules import MODULES, router_module
 
 log = logging.getLogger(__name__)
@@ -50,3 +52,4 @@ app.include_router(health.router)
 app.include_router(me.router)
 for name in MODULES:
     app.include_router(router_module(name).router)
+app.router.routes.append(Route(mcp_http.PATH, endpoint=mcp_http.McpEndpoint()))  # hosted MCP

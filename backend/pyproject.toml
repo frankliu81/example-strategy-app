@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "boto3>=1.35",
     "fastapi>=0.115",
+    "httpx>=0.27",  # the local MCP server calls the deployed API
     "mangum>=0.19",
     "mcp>=1.20",
     "pydantic-settings>=2.6",
@@ -15,7 +16,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.27",
     "pyright>=1.1.390",
     "pytest>=8.3",
     "ruff>=0.8",
