@@ -10,7 +10,7 @@ example-strategy-app: a starter for AI-assisted web apps (React shell with modul
 
 1. [docs/requirements/goals.md](docs/requirements/goals.md): why. Respect G3 (simple) and G4 (free) in every change.
 2. [docs/requirements/requirements.md](docs/requirements/requirements.md): requirement IDs.
-3. The module's `docs/modules/<module>/requirements/` (and `decisions/` if present). Add decision entries only when the owner says "capture that in a decision".
+3. The module's `docs/modules/<module>/requirements/` (and `decisions/` if present). Capture decisions as you go: when the owner settles a choice in a chat (picks an option, says to do or not do something), add a dated entry (context, decision, why, options rejected) to the module's `decisions/` in the next docs PR without being asked, and list it under Watch so the owner can drop it.
 4. [docs/architecture/](docs/architecture/): technology choices and architecture.
 5. [docs/development/ai-workflow.md](docs/development/ai-workflow.md): how work flows from request to merged PR.
 6. PM / mock-first module building: [developer-pm.md](docs/development/developer-pm.md).
