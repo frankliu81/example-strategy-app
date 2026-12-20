@@ -15,4 +15,4 @@ Test the money maths and the security boundaries, not everything (see the coding
 - No tests that hit real AWS or paid APIs.
 
 ## Done means
-`make lint` and `make test` green, ACs ticked, spec and docs updated in the same commit, PR opened with the reviewer brief, CI green on the PR.
+`make lint` and `make test` green, ACs ticked, spec and docs updated in the same commit, PR opened with the reviewer brief, the pre-push gate green (CI runs on `main` after the merge).

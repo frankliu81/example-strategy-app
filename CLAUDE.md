@@ -6,6 +6,8 @@ Instructions for AI agents (Claude) working in this repo. Humans: see [README.md
 
 example-strategy-app: a starter for AI-assisted web apps (React shell with module federation, FastAPI, Cognito login, MCP server, CDK). The sample modules Macro, Index, Sector, Stock are placeholders. Renameable via `APP_ID`.
 
+**Terms:** "Claude Code" means Claude Code in VS Code; "Cowork" means Cowork in the Claude desktop app.
+
 ## Read before working
 
 1. [docs/requirements/goals.md](docs/requirements/goals.md): why. Respect G3 (simple) and G4 (free) in every change.
@@ -45,7 +47,7 @@ Handle the main case and iterate. Small diffs. No over-engineering or speculativ
 - **Pull `main` before starting work.** Cowork and Claude Code use separate clones; specs and code meet in `main` through PRs.
 - **Stage, don't commit, while iterating in chat.** Commit and push only when the owner says to push. **Exception, factory runs** (the owner asked for one, see factory.md): commit, push the branch and open the PR on your own; never merge, never deploy. Run the privacy check before every push and mention it only when it fails.
 - **Usage limits for long or autonomous runs:** the owner enforces the caps in factory.md (Claude can't read the meter); keep runs to bounded 15–30 minute bursts and stop when the owner says a cap is reached or close.
-- **PR descriptions** start with the Reviewer brief (Verify · Watch · Skip), written for a CTO with minimal time. End-of-run reports: a table of PR links, what to verify, CI status, what's blocked; no play-by-play.
+- **PR descriptions** start with the Reviewer brief (Verify · Watch · Skip), written for a CTO with minimal time. End-of-run reports: a table of PR links, what to verify, local checks run, what's blocked; no play-by-play.
 - **Rule changes** (CLAUDE.md, `docs/factory/`) go in their own docs PR, listed under Watch, never inside the PR that benefits from them.
 - Update the relevant requirements/architecture docs in the same PR as the code.
 - Architecture changes need a new or updated `TC-NNN` entry in technology-choices.md.

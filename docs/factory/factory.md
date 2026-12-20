@@ -16,7 +16,7 @@ Every rule here applies to both. In a **chat**, Claude stages and waits for the 
 4. **Test locally against emulators** (below), never real AWS. Run `make lint` and `make test`. Tests follow [test-guardrails.md](test-guardrails.md).
 5. **Review once:** a self-review against [code-review.md](../development/code-review.md), or for hard work a review on the larger model instead of it (not both). One fresh pass, fix blockers and should-fix, then stop. No loop until "no findings".
 6. **Ship:** one commit, privacy check, push the branch, open the PR with the reviewer brief (below). Log the run in `attempts.md`.
-7. **CI:** the task is done when CI is green on the PR. If CI fails, fix it in the same commit before reporting.
+7. **Checks:** the task is done when the local pre-push gate passes (`make install-hooks`: lint, tests and the privacy check; docs-only pushes run just the privacy check). Full CI runs only after a merge to `main` (free Actions minutes are limited); PRs get just the privacy check. If CI goes red on `main`, fixing it is the next task.
 8. **Next task** if the time window, task cap and PR count allow, else stop and report.
 
 Before changing existing code, trace the call stack end to end and read the surrounding code. Fix the cause in the right layer, not the symptom where the error shows up.
@@ -63,7 +63,7 @@ The owner reads PRs like a CTO: minimum cognitive load. Every PR starts with a s
 
 ### Report to the owner
 
-At the end of a run, one message: a table of PRs (link, one line, what to verify, CI status), what was skipped or blocked and why, and the next suggested step. No play-by-play, no "privacy check passed", and no repeating what the PR already says.
+At the end of a run, one message: a table of PRs (link, one line, what to verify, local checks run), what was skipped or blocked and why, and the next suggested step. No play-by-play, no "privacy check passed", and no repeating what the PR already says.
 
 ## Local emulators before real AWS
 
