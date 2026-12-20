@@ -6,6 +6,8 @@ Instructions for AI agents (Claude) working in this repo. Humans: see [README.md
 
 example-strategy-app: a starter for AI-assisted web apps (React shell with module federation, FastAPI, Cognito login, MCP server, CDK). The sample modules Macro, Index, Sector, Stock are placeholders. Renameable via `APP_ID`.
 
+**Terms:** "Claude Code" means Claude Code in VS Code; "Cowork" means Cowork in the Claude desktop app.
+
 ## Read before working
 
 1. [docs/requirements/goals.md](docs/requirements/goals.md): why. Respect G3 (simple) and G4 (free) in every change.
