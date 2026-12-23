@@ -29,6 +29,7 @@ example-strategy-app: a starter for AI-assisted web apps (React shell with modul
 ## Session start checks
 
 - Clean up merged branches (see Hard rules).
+- When the owner types "up next" (any spelling, also "what's next"), follow [up-next.md](docs/factory/up-next.md).
 - **GitHub from Claude Cowork:** the sandbox has no SSH keys and no `gh`. Use HTTPS with the token in `.secrets/github-token`, never printed: an auth header on the one `git fetch` or `push`, and `curl` against `api.github.com` for pull requests and the merged check ([developer-setup.md](docs/development/developer-setup.md#6-how-claude-uses-it-each-session)). Don't ask the owner to run git instead.
 - **Git lock files in Cowork:** deleting is off in a connected folder until the owner allows it, and git deletes its own `.lock` files. If a git command fails with "File exists" or leaves a `.lock` under `.git`, ask the owner once for delete permission on the repo folder, remove only the stale lock, and retry.
 
