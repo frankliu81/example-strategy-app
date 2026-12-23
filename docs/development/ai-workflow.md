@@ -31,7 +31,7 @@ The people shipping whole products without hand-coding mostly follow the same pa
 | Conventions | `docs/development/backend.md`, `frontend.md` | How code is written |
 | Review checklist | `docs/development/code-review.md` | What reviews check |
 | Work items | GitHub Issues, optional (see below) | Requests from others, bugs, follow-ups |
-| Software factory | `docs/factory/` | Loop, usage limits, backlog queue, attempts log, invariants, test guardrails |
+| Software factory | `docs/factory/` | Loop, usage limits, backlog queue, attempts log, invariants, test guardrails. "Up next" in any chat follows [up-next.md](../factory/up-next.md) |
 
 Module folder template: [docs/modules/_template/](../modules/_template/).
 

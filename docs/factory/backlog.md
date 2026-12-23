@@ -1,6 +1,14 @@
 # Factory backlog
 
-The backlog is the **unchecked acceptance criteria** in `docs/modules/*/requirements/*.md`. This file is only the queue: which tasks the factory may take, in what order. Only the owner moves a task to `ready`.
+The backlog is the **unchecked acceptance criteria** in `docs/modules/*/requirements/*.md`. This file is only the queue: which tasks the factory may take, in what order. Only the owner moves a task to `ready`. Each PR that finishes a slice updates the "Up next" block below in the same PR.
+
+## Up next
+
+Owner's order. When the owner types "up next", chats follow [up-next.md](up-next.md). Placeholders: replace them with your own.
+
+1. **First feature slice** (spec in `docs/modules/[module]`).
+2. **Data source decision** (a free source, G4; a technology-choice record first).
+3. **Docs and playbook cleanup.**
 
 ## States
 
