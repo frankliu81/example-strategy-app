@@ -102,6 +102,18 @@ Each feature (e.g. a module page) gets three places, named after the feature:
 - **Start a fresh chat** when it gets long or the topic shifts: the next chat reads `CLAUDE.md` and the module folder (`requirements/`, `decisions/`, `plan.md`) and picks up where the last one stopped.
 - Name the chat after the module, e.g. `Macro`. Claude can't rename chats.
 
+## Parallel chats: one folder today, worktrees later
+
+**Today (one developer, cheap habit).** All chats share the one repo folder, so a branch switch or a deploy in one chat changes what the others see and build. Rule: one chat edits at a time; the others only read and plan. Before any edit, branch switch or deploy, run `git branch --show-current` and `git status`; anything unexpected means stop and ask. Deploy only from a clean tree on up-to-date `main`. Reason: a deploy once ran while another chat had switched branches and committed to local `main`, so what reached production was unclear until it was redeployed from clean `main`.
+
+**Later, if running several long chats at once (the worktree plan, not built).**
+- Each editing chat starts in its own `git worktree`, named after its branch (e.g. `../app-events-page`); the `EnterWorktree` tool does this. A chat that has no worktree reads and plans only.
+- Gitignored files are not in a new worktree: add a script or Makefile target that symlinks `.env.dev`, `.env.prod` and `.secrets/` from the main folder, so `make deploy` works there.
+- Each worktree needs its own `pnpm install` and `uv sync` (hundreds of MB for `node_modules`).
+- The local DynamoDB container is shared on one port: tests use per-run user ids, but two `make test` runs at the same moment can collide, so run tests one at a time.
+- Cleanup: when the PR merges, `git worktree remove [folder]` and delete the branch; add "prune stale worktrees" (`git worktree prune`) to the session-start cleanup. A closed chat leaves its folder behind, so sweep them.
+- Deploy only from a worktree on a clean, current `origin/main`.
+
 ## Tracking work: no Jira, Issues optional
 
 - **Features are defined in Markdown** (`docs/modules/<module>/requirements/<module>.md`) and implemented from there. That's the default; no ticket needed.
