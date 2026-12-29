@@ -150,6 +150,18 @@ Claude runs, without printing the token:
 - **Lock files:** in a folder connected to Cowork, deleting files is off until you allow it, and git deletes its own lock files. So a `fetch`, `pull`, `commit` or `checkout` can fail with "File exists" or leave a `.lock` file under `.git`, and every later git command fails. Claude asks you once for delete permission on the repo folder (a prompt in the app), removes only the stale `.lock` files, and retries. If you'd rather not allow it, Claude reads through the API instead and leaves git alone.
 - **A safety check may stop the first use:** Cowork's auto mode can refuse the first command in a new chat that reads the token. Claude tells you; say in the chat that it may use the token, and it carries on.
 
+### Start every Cowork chat on the latest main
+
+Before reading any doc in the folder, and again when a PR merges during the chat:
+
+1. **Ask for delete permission** on the repo folder, once per chat (a prompt in the app). Without it git can't switch branches, so the folder silently stays on an old one.
+2. **Fetch** with the command above.
+3. **Look before switching:** `git status` and `git worktree list`. If there are uncommitted changes to tracked files, or the branch isn't merged, leave it, read docs with `git show origin/main:[path]`, and tell the owner.
+4. **Switch and update:** `git switch main && git merge --ff-only origin/main`.
+5. **Delete merged branches** with `git branch -d`. A squash-merged branch is refused there: delete it with `-D` only when GitHub shows its PR as merged with the same last commit. Never touch a branch another chat has open in a worktree.
+
+If the owner declines the permission, work from `origin/main` as in step 3 and say so.
+
 ## No shell on your computer? Use GitHub through your Claude account
 
 Cowork runs git with the token only when it has a shell on your computer (a small local virtual machine). If it doesn't, for example on a PC where virtualization is off or blocked, it can only read and write your files, and the token is no use to it.
