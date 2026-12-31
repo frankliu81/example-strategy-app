@@ -9,7 +9,7 @@ APP_ID ?= $(or $(shell grep -s '^APP_ID=' .env.$(ENV) | cut -d= -f2),example-str
 # Hosted modules read the real API (on Lambda). DEPLOY_MOCK=true deploys sample data instead.
 DEPLOY_MOCK ?= false
 
-.PHONY: help setup up down logs dev test lint install-hooks fmt api-client mcp mcp-login mcp-logout infra-synth infra-bootstrap infra-deploy deploy
+.PHONY: smoke test-changed help setup up down logs dev test lint install-hooks fmt api-client mcp mcp-login mcp-logout infra-synth infra-bootstrap infra-deploy deploy
 
 help:  ## List commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-16s %s\n", $$1, $$2}'
@@ -35,6 +35,16 @@ test:  ## Run backend tests (needs `make up` for DynamoDB Local) and frontend te
 	cd backend && uv run pytest
 	cd frontend && pnpm test
 	cd infra && pnpm test
+
+# The main paths end to end, through the app and its database: the entry point Lambda uses, sign-in
+# and keeping users apart, and the chat's tools. Every deploy runs them first. Keep it to seconds.
+SMOKE_TESTS := $(addprefix tests/test_,api.py lambda_handler.py auth.py user_separation.py mcp.py)
+
+smoke:  ## The quick end-to-end tests every deploy runs (needs `make up`)
+	cd backend && uv run pytest -q $(SMOKE_TESTS)
+
+test-changed:  ## Run only the tests my changes can break (all of them if a shared file changed)
+	cd backend && uv run python ../scripts/test-changed.py
 
 install-hooks:  ## Run lint, tests and the privacy check before every git push (CI only runs on main)
 	ln -sf ../../scripts/pre-push .git/hooks/pre-push
@@ -79,6 +89,7 @@ infra-deploy:  ## Deploy the stacks for ENV; writes their outputs into .env.<env
 	scripts/cdk-outputs-to-env.py $(ENV)
 
 deploy:  ## Build the frontend for ENV and deploy everything (prod: S3 + CloudFront + Cognito)
+	$(MAKE) smoke
 	cd frontend && APP_ENV=$(ENV) VITE_MOCK=$(DEPLOY_MOCK) pnpm -s build
 	$(MAKE) infra-deploy ENV=$(ENV)
 	@grep -s '^WEB_URL=' .env.$(ENV) || true

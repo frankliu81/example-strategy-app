@@ -13,7 +13,7 @@ The people shipping whole products without hand-coding mostly follow the same pa
 3. **Plan before code** for anything non-trivial: Claude writes a short plan (files, data model, API, tests) and I approve it before implementation.
 4. **Conventions are written down, short, and shown by example.** One "golden path" feature becomes the reference implementation that later features copy.
 5. **Small vertical slices.** One feature slice per PR (API + UI + tests + docs), reviewable in minutes.
-6. **Machines check first:** lint, type checks and tests run in the author's local pre-push gate before any human or AI review; full CI runs on `main` after the merge.
+6. **Machines check first:** lint, type checks and the tests the change can break (`make test-changed`) run in the author's local pre-push gate before any human or AI review; full CI runs on `main` after the merge.
 7. **Docs change with code.** A PR that changes behaviour updates the feature's requirements and any affected architecture doc.
 8. **Decisions are recorded** as `TC-NNN` entries, so future sessions don't re-litigate them.
 
