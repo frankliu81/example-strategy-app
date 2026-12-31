@@ -82,3 +82,12 @@ deploy:  ## Build the frontend for ENV and deploy everything (prod: S3 + CloudFr
 	cd frontend && APP_ENV=$(ENV) VITE_MOCK=$(DEPLOY_MOCK) pnpm -s build
 	$(MAKE) infra-deploy ENV=$(ENV)
 	@grep -s '^WEB_URL=' .env.$(ENV) || true
+	$(MAKE) check-live ENV=$(ENV)
+
+.PHONY: check-live
+check-live:  ## Call the deployed app: page 200, /api/health 200, /api/me 401 (asks for login); deploy ends with it
+	@u=$$(grep -s '^WEB_URL=' .env.$(ENV) | cut -d= -f2-); test -n "$$u" || { echo "No WEB_URL in .env.$(ENV)"; exit 1; }; \
+	for want in /:200 /api/health:200 /api/me:401; do p=$${want%:*}; \
+	  got=$$(curl -s -o /dev/null -m 60 --retry 2 -w '%{http_code}' "$$u$$p"); \
+	  test "$$got" = "$${want#*:}" || { echo "LIVE CHECK FAILED: $$p answered $$got, expected $${want#*:} ($(ENV))"; exit 1; }; \
+	done; echo "Live check passed ($(ENV))"
