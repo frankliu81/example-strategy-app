@@ -34,6 +34,12 @@ example-strategy-app: a starter for AI-assisted web apps (React shell with modul
 - **GitHub from Claude Cowork:** the sandbox has no SSH keys and no `gh`. Use HTTPS with the token in `.secrets/github-token`, never printed: an auth header on the one `git fetch` or `push`, and `curl` against `api.github.com` for pull requests and the merged check ([developer-setup.md](docs/development/developer-setup.md#6-how-claude-uses-it-each-session)). Don't ask the owner to run git instead.
 - **Git lock files in Cowork:** deleting is off in a connected folder until the owner allows it, and git deletes its own `.lock` files. If a git command fails with "File exists" or leaves a `.lock` under `.git`, ask the owner once for delete permission on the repo folder, remove only the stale lock, and retry.
 
+## The repo holds the knowledge
+
+Any AI tool (or person) must be able to pick this repo up cold, so anything durable lives here, not in a tool's own memory: decisions in the module's `decisions/`, rules in this file and `docs/factory/`, a guard as a test or a comment where the thing is used. A tool's memory is only a cache of it. When the owner settles something that a future change could undo, add the decision, a comment at the point of use, and a test that fails if it is reversed.
+
+Owner conventions that must not be reversed (each has its decision and a test): none yet. Add one line per convention, linking its decision and naming its test.
+
 ## Coding philosophy (short version; full: development.md)
 
 Handle the main case and iterate. Small diffs. No over-engineering or speculative abstractions. Test the money maths and security boundaries, not everything. A simple fix should stay simple.
@@ -53,7 +59,7 @@ Handle the main case and iterate. Small diffs. No over-engineering or speculativ
 - **Usage limits for long or autonomous runs:** the owner enforces the caps in factory.md (Claude can't read the meter); keep runs to bounded 15–30 minute bursts and stop when the owner says a cap is reached or close.
 - **PR descriptions** start with the Reviewer brief (Verify · Watch · Skip), written for a CTO with minimal time. End-of-run reports: a table of PR links, what to verify, local checks run, what's blocked; no play-by-play.
 - **Rule changes** (CLAUDE.md, `docs/factory/`) go in their own docs PR, listed under Watch, never inside the PR that benefits from them.
-- Update the relevant requirements/architecture docs in the same PR as the code.
+- Update the relevant requirements/architecture docs in the same PR as the code. A PR that finishes a slice also marks its Queue row in [backlog.md](docs/factory/backlog.md) done with the PR number and updates its feature's row in the Features table there (Done, Next, ACs ticked, Updated); rebase on a conflict in that table.
 - Architecture changes need a new or updated `TC-NNN` entry in technology-choices.md.
 - The tool gives decision support only; never add trade execution.
 - **Always give the owner the PR link** when opening or updating a PR.
