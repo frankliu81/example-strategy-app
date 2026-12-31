@@ -95,6 +95,7 @@ Each feature (e.g. a module page) gets three places, named after the feature:
   - **Ultracode** (`/effort ultracode`) is a Claude Code setting, not a model: the highest effort plus dynamic workflows, where Claude splits a task across several sub-agents in parallel. It costs several times the tokens and time of a normal session. Use it only for rare, big multi-part jobs (codebase-wide refactor, audit, migration, extracting a repo), then turn it off (`/effort ultracode off`).
 - **Context running out?** Rather than a handoff file in one chat, make sure the module's `requirements/` and `decisions/` are up to date, then start a fresh session.
 - **Tests are the bottleneck, not code.** When Claude writes code faster than people can test it, invest in automated integration tests and scripted deployment checks rather than more manual testing.
+- **A deploy isn't done until the live app answers.** `make deploy` ends with `make check-live` (the page and `/api/health` answer 200, `/api/me` asks for login). Report a deploy as done only when it passes, never on the deploy's exit code alone. Why: a setting that stops the Lambda at startup makes every `/api` call fail, and tests and local dev never run that startup path.
 
 ## Chats: one per module
 
