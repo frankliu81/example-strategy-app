@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-export { useApi, useDraftApi, isMockMode, findMock, setAccessTokenGetter } from './api';
+export { useApi, useDraftApi, isMockMode, findMock, setAccessTokenGetter, peekApi, forgetApi } from './api';
 export type { GetPath, GetResponse, Schemas } from '@app/api-client';
 
 /** What a UI module exposes as `./module` (its federation entry). See docs/modules/app-shell/plan.md. */
