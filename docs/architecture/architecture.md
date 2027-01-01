@@ -4,6 +4,8 @@ System structure, components and data flow.
 
 > **Status:** Draft v1 (2026-11-29). Follows the *proposed* decisions in [technology-choices.md](technology-choices.md); will change if those do.
 
+Page load speed (how to measure, and what is built in): [performance.md](performance.md).
+
 ## Overview
 
 ```

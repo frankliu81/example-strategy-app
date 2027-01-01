@@ -45,6 +45,7 @@ test('API runs on one capped Lambda with a Function URL', () => {
     FunctionName: 'test-app-prod-api',
     Handler: 'app.lambda_handler.handler',
     Architectures: ['arm64'],
+    MemorySize: 1769,
     ReservedConcurrentExecutions: 5,
     Environment: { Variables: Match.objectLike({ SSM_PREFIX: '/test-app/prod/' }) },
   });

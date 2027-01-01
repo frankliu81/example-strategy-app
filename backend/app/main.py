@@ -8,7 +8,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import FastAPI, Request, Response
 
 from app import health, me
-from app.core import dynamodb
+from app.core import dynamodb, perf
 from app.core.config import get_settings
 from app.modules import MODULES, router_module
 
@@ -50,3 +50,16 @@ app.include_router(health.router)
 app.include_router(me.router)
 for name in MODULES:
     app.include_router(router_module(name).router)
+
+
+@app.middleware("http")
+async def log_timing(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """One line per request with its route and where the time went (performance.md)."""
+    with perf.request() as info:
+        response = await call_next(request)
+        # the route's template, never the raw path: paths can carry tickers and ids
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        info.update(route=f"{request.method} {route}", status=str(response.status_code))
+        return response

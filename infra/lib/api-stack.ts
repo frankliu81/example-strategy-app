@@ -54,9 +54,10 @@ export class ApiStack extends Stack {
         bundling: {
           image: lambda.Runtime.PYTHON_3_12.bundlingImage, // fallback; local bundling with uv runs first
           local: { tryBundle: (outputDir) => bundleWithUv(backendDir, outputDir) },
+          environment: { BUNDLE_VERSION }, // unused by the build: it makes the asset hash change
         },
       }),
-      memorySize: 512,
+      memorySize: 1769, // one full CPU: less makes every request that computes wait (performance.md)
       timeout: Duration.seconds(15),
       reservedConcurrentExecutions: 5, // cost guard: at most 5 at once
       environment: {
@@ -86,16 +87,28 @@ export class ApiStack extends Stack {
   }
 }
 
+/** The asset hash is taken from the sources: change this when `bundleWithUv` changes, or the
+ * deploy keeps the package it built before. */
+const BUNDLE_VERSION = 'bytecode-1';
+/** uvicorn's server extras, for local runs: Mangum serves the app on Lambda. */
+const NOT_ON_LAMBDA = ['uvloop', 'httptools', 'watchfiles', 'websockets'];
+
 /** Installs the locked backend dependencies for Lambda (Linux, ARM) and copies `app/`. */
 function bundleWithUv(backendDir: string, outputDir: string): boolean {
   const requirements = join(mkdtempSync(join(tmpdir(), 'api-req-')), 'requirements.txt');
   const run = (args: string[]) => execFileSync('uv', args, { cwd: backendDir, stdio: 'inherit' });
-  run(['export', '--frozen', '--no-dev', '--no-hashes', '--no-emit-project', '--quiet', '-o', requirements]);
+  run(['export', '--frozen', '--no-dev', '--no-hashes', '--no-emit-project', '--quiet', '-o', requirements,
+    ...NOT_ON_LAMBDA.flatMap((p) => ['--no-emit-package', p])]);
   run(['pip', 'install', '--quiet', '-r', requirements, '--target', outputDir,
     '--python-platform', 'aarch64-manylinux2014', '--python-version', '3.12', '--only-binary=:all:']);
   cpSync(join(backendDir, 'app'), join(outputDir, 'app'), {
     recursive: true,
     filter: (src) => !src.includes('__pycache__'),
   });
+  // Compiled here because Lambda's code folder is read-only: without this every cold start compiles
+  // the source again (performance.md). `unchecked-hash` stays valid whatever the zip does to file
+  // times; `-s`/`-p` make tracebacks name the Lambda path. Must be the Lambda's Python (3.12).
+  run(['run', '--frozen', 'python', '-m', 'compileall', '-q', '-j', '0', '--invalidation-mode', 'unchecked-hash',
+    '-s', outputDir, '-p', '/var/task', outputDir]);
   return true;
 }
